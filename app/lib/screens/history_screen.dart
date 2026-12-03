@@ -56,7 +56,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 130),
           children: [
-            Text('History', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
+            Text('History', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w500, letterSpacing: -.6, color: scheme.foreground)),
             const SizedBox(height: 2),
             Text('Pages you read, kept 60 days', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
             const SizedBox(height: 16),
@@ -144,7 +144,7 @@ class _HistoryDetailState extends State<HistoryDetail> {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
           final i = snap.data;
           return ListView(padding: const EdgeInsets.fromLTRB(18, 4, 18, 40), children: [
-            Text(e.title.isEmpty ? e.url : e.title, style: GoogleFonts.geist(fontSize: 21, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: -.4, color: scheme.foreground)),
+            Text(e.title.isEmpty ? e.url : e.title, style: GoogleFonts.geist(fontSize: 21, fontWeight: FontWeight.w500, height: 1.25, letterSpacing: -.4, color: scheme.foreground)),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -180,7 +180,7 @@ class _HistoryDetailState extends State<HistoryDetail> {
             if (i != null && i.content.isNotEmpty) ...[
               const SizedBox(height: 22),
               Row(children: [
-                Expanded(child: Text('EXTRACTED CONTENT', style: GoogleFonts.geist(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: scheme.mutedForeground))),
+                Expanded(child: Text('Extracted content', style: GoogleFonts.geist(fontSize: 11, fontWeight: FontWeight.w500, color: scheme.mutedForeground))),
                 GestureDetector(
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: i.content));
@@ -200,11 +200,11 @@ class _HistoryDetailState extends State<HistoryDetail> {
                   onTapLink: (text, href, title) { if (href != null) launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication); },
                   styleSheet: MarkdownStyleSheet(
                     p: GoogleFonts.geist(fontSize: 14, height: 1.6, color: const Color(0xFFD4D4D8)),
-                    h1: GoogleFonts.geist(fontSize: 18, fontWeight: FontWeight.w600, color: scheme.foreground),
-                    h2: GoogleFonts.geist(fontSize: 16.5, fontWeight: FontWeight.w600, color: scheme.foreground),
-                    h3: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w600, color: scheme.foreground),
+                    h1: GoogleFonts.geist(fontSize: 18, fontWeight: FontWeight.w500, color: scheme.foreground),
+                    h2: GoogleFonts.geist(fontSize: 16.5, fontWeight: FontWeight.w500, color: scheme.foreground),
+                    h3: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w500, color: scheme.foreground),
                     a: TextStyle(color: scheme.primary),
-                    code: GoogleFonts.robotoMono(fontSize: 12.5, backgroundColor: scheme.muted),
+                    code: GoogleFonts.geistMono(fontSize: 12.5, backgroundColor: scheme.muted),
                     codeblockDecoration: BoxDecoration(color: scheme.background, borderRadius: BorderRadius.circular(10), border: Border.all(color: scheme.border)),
                   ),
                 ),

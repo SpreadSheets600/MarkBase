@@ -14,14 +14,12 @@ import { folderShort, type Bookmark } from "@/lib/api";
 import { faviconOf, hostOf, cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { startDrag, useSelection } from "@/lib/select";
-import { hue } from "./FolderIcon";
 
 export function Thumb({ b, className }: { b: Bookmark; className?: string }) {
   const [bad, setBad] = useState(false);
   const host = hostOf(b.url);
-  const h = hue(host);
   return (
-    <div className={cn("relative overflow-hidden bg-bg", className)}>
+    <div className={cn("relative overflow-hidden bg-elevated", className)}>
       {b.image && !bad ? (
         <img
           src={b.image}
@@ -32,15 +30,10 @@ export function Thumb({ b, className }: { b: Bookmark; className?: string }) {
           className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
       ) : (
-        <div
-          className="grid size-full place-items-center"
-          style={{
-            background: `radial-gradient(120% 120% at 20% 0%, hsl(${h} 60% 40% / .35), transparent 60%), #0c0c10`,
-          }}
-        >
+        <div className="grid size-full place-items-center bg-elevated">
           <div className="flex flex-col items-center gap-2">
             <img src={faviconOf(b.url)} alt="" className="size-8 rounded-md" />
-            <span className="max-w-[80%] truncate font-mono text-[11px] text-white/50">
+            <span className="max-w-[80%] truncate font-mono text-[11px] text-subtle">
               {host}
             </span>
           </div>
@@ -143,7 +136,7 @@ function Check({
       className={cn(
         "absolute left-2 top-2 z-10 grid size-6 place-items-center rounded-md border backdrop-blur transition-all",
         on
-          ? "border-accent bg-accent text-white"
+          ? "border-accent bg-accent text-on-accent"
           : "border-white/25 bg-black/50 text-transparent hover:border-white/60",
         show || on
           ? "opacity-100"
@@ -195,7 +188,7 @@ export function BookmarkCard({ b, order }: { b: Bookmark; order: string[] }) {
         >
           <Thumb
             b={b}
-            className="aspect-[16/10] rounded-xl border border-line"
+            className="aspect-[16/10] rounded-lg border border-line"
           />
         </a>
       </div>
@@ -253,7 +246,7 @@ export function BookmarkRow({ b, order }: { b: Bookmark; order: string[] }) {
           className={cn(
             "grid size-5 shrink-0 place-items-center rounded-md border",
             picked
-              ? "border-accent bg-accent text-white"
+              ? "border-accent bg-accent text-on-accent"
               : "border-line-strong text-transparent",
           )}
         >

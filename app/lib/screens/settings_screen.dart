@@ -44,7 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final scheme = ShadTheme.of(context).colorScheme;
     Widget section(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(4, 22, 0, 8),
-          child: Text(t.toUpperCase(), style: GoogleFonts.geist(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: scheme.mutedForeground)),
+          child: Text(t, style: GoogleFonts.geist(fontSize: 11, fontWeight: FontWeight.w500, color: scheme.mutedForeground)),
         );
     Widget card(Widget child) => Container(
           padding: const EdgeInsets.all(16),
@@ -57,19 +57,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 130),
         children: [
-          Text('Settings', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
+          Text('Settings', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w500, letterSpacing: -.6, color: scheme.foreground)),
           section('Account'),
           card(signedIn
               ? Row(children: [
                   CircleAvatar(
                     radius: 22,
                     backgroundColor: scheme.accent,
-                    child: Text((name.isNotEmpty ? name : '?')[0].toUpperCase(), style: GoogleFonts.geist(fontWeight: FontWeight.w700, color: scheme.foreground)),
+                    child: Text((name.isNotEmpty ? name : '?')[0].toUpperCase(), style: GoogleFonts.geist(fontWeight: FontWeight.w500, color: scheme.foreground)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(name, style: GoogleFonts.geist(fontSize: 14.5, fontWeight: FontWeight.w600, color: scheme.foreground)),
+                      Text(name, style: GoogleFonts.geist(fontSize: 14.5, fontWeight: FontWeight.w500, color: scheme.foreground)),
                       if (me.email.isNotEmpty) Text(me.email, style: GoogleFonts.geist(fontSize: 12.5, color: scheme.mutedForeground)),
                     ]),
                   ),

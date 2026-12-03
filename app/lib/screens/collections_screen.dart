@@ -22,7 +22,7 @@ class CollectionsScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
               sliver: SliverToBoxAdapter(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Collections', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
+                  Text('Collections', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w500, letterSpacing: -.6, color: scheme.foreground)),
                   const SizedBox(height: 2),
                   Text('${folders.length} collections', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
                 ]),

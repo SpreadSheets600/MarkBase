@@ -109,7 +109,7 @@ export function Notes() {
                   value={draft.title}
                   onChange={(e) => edit({ title: e.target.value })}
                   placeholder="Title"
-                  className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:text-subtle"
+                  className="min-w-0 flex-1 bg-transparent text-lg font-medium outline-none placeholder:text-subtle"
                 />
                 <Button
                   variant="ghost"

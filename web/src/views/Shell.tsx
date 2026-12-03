@@ -138,7 +138,7 @@ function ShellInner() {
       <I className="relative size-4" />
       <span className="relative flex-1 truncate">{label}</span>
       {count !== undefined && (
-        <span className="relative rounded-full bg-white/[0.06] px-1.5 py-px font-mono text-[11px] text-muted">
+        <span className="relative font-mono text-[11px] text-subtle">
           {count}
         </span>
       )}
@@ -150,7 +150,7 @@ function ShellInner() {
       <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5">
         <Logo size={34} />
         <div className="min-w-0 leading-tight">
-          <p className="truncate text-sm font-semibold">
+          <p className="truncate text-sm font-medium">
             {session?.name
               ? `${session.name.split(" ")[0]}'s Workspace`
               : "MarkBase"}
@@ -319,7 +319,7 @@ function ShellInner() {
           </Button>
           <button
             onClick={() => setPalette(true)}
-            className="mx-auto flex h-9 w-full max-w-md items-center gap-2 rounded-xl border border-line bg-bg px-3 text-[13px] text-subtle transition-colors hover:border-line-strong hover:text-muted"
+            className="mx-auto flex h-9 w-full max-w-md items-center gap-2 rounded-[10px] border border-line bg-bg px-3 text-[13px] text-subtle transition-colors hover:border-line-strong hover:text-muted"
           >
             <Search className="size-3.5" />
             <span>Search everything</span>

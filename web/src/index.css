@@ -1,62 +1,13 @@
 @import "tailwindcss";
 
+@import "./tokens.css";
+
 @theme {
   --font-sans:
     "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --color-bg: #09090b;
-  --color-panel: #0b0b0e;
-  --color-surface: #0f0f12;
-  --color-elevated: #151519;
-  --color-line: #1f1f26;
-  --color-line-strong: #2b2b34;
-  --color-fg: #fafafa;
-  --color-muted: #a1a1aa;
-  --color-subtle: #6b6b76;
-  --color-accent: #8b5cf6;
-  --color-accent-soft: #a78bfa;
-  --animate-border-beam: border-beam calc(var(--duration, 12) * 1s) linear
-    infinite;
-  --animate-marquee: marquee var(--duration, 40s) linear infinite;
-  --animate-shimmer: shimmer 2.5s linear infinite;
-  --animate-shiny: shiny 3s linear infinite;
-  --animate-aurora: aurora 18s ease-in-out infinite alternate;
-}
-
-@keyframes border-beam {
-  to {
-    offset-distance: 100%;
-  }
-}
-@keyframes marquee {
-  to {
-    transform: translateX(calc(-50% - 0.5rem));
-  }
-}
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-@keyframes shiny {
-  0% {
-    background-position: 100%;
-  }
-  100% {
-    background-position: -100%;
-  }
-}
-@keyframes aurora {
-  0% {
-    transform: translate3d(-6%, -4%, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(6%, 5%, 0) scale(1.15);
-  }
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html,

@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { hue } from "./FolderIcon";
 
 const DEFAULT = "Bookmarks bar";
 
@@ -104,7 +103,7 @@ export function AddDialog({
             />
           </div>
 
-          <p className="pt-2 text-[11px] font-medium uppercase tracking-widest text-subtle">
+          <p className="pt-2 text-[11px] font-medium text-subtle">
             Collection
           </p>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -118,10 +117,6 @@ export function AddDialog({
                 }}
                 className={chip(!creating && col === n)}
               >
-                <span
-                  className="size-1.5 rounded-full"
-                  style={{ background: `hsl(${hue(n)} 80% 62%)` }}
-                />
                 {n.split(" / ").pop()}
               </button>
             ))}

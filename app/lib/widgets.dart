@@ -6,45 +6,31 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'library.dart';
-
-const _hues = [262.0, 190.0, 152.0, 38.0, 350.0, 320.0, 220.0, 90.0];
-double hueOf(String s) {
-  var h = 0;
-  for (final c in s.runes) {
-    h = (h * 31 + c) % _hues.length;
-  }
-  return _hues[h];
-}
-
-Color tint(String name, {double l = .58, double a = 1}) => HSLColor.fromAHSL(a, hueOf(name), .65, l).toColor();
+import 'theme.dart';
+import 'tokens.dart';
 
 String shortFolder(String p) => p.split(' / ').last;
 
-/// Thumbnail with a graceful fallback (tinted gradient + favicon + host).
+/// Thumbnail with a graceful fallback (favicon + host on an elevated surface).
 class Thumb extends StatelessWidget {
-  const Thumb(this.b, {super.key, this.radius = 14});
+  const Thumb(this.b, {super.key, this.radius = 8});
   final Bookmark b;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
+    final c = MarkBaseTheme.of(context);
     final fallback = Container(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: const Alignment(-.6, -1),
-          radius: 1.4,
-          colors: [tint(b.host, l: .4, a: .35), const Color(0xFF0C0C10)],
-        ),
-      ),
+      color: c.elevated,
       alignment: Alignment.center,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: Image.network(MarkBaseApi.faviconFor(b.host), width: 30, height: 30,
-              errorBuilder: (_, _, _) => const Icon(Icons.language_rounded, size: 26, color: Colors.white38)),
+              errorBuilder: (_, _, _) => Icon(Icons.language_rounded, size: 26, color: c.subtle)),
         ),
         const SizedBox(height: 8),
-        Text(b.host, style: GoogleFonts.robotoMono(fontSize: 11, color: Colors.white54)),
+        Text(b.host, style: GoogleFonts.geistMono(fontSize: 11, color: c.subtle)),
       ]),
     );
     return ClipRRect(
@@ -52,7 +38,7 @@ class Thumb extends StatelessWidget {
       child: b.image.isEmpty
           ? fallback
           : Image.network(b.image, fit: BoxFit.cover, width: double.infinity, height: double.infinity,
-              loadingBuilder: (c, child, p) => p == null ? child : const ColoredBox(color: Color(0xFF0C0C10)),
+              loadingBuilder: (_, child, p) => p == null ? child : ColoredBox(color: c.elevated),
               errorBuilder: (_, _, _) => fallback),
     );
   }
@@ -155,14 +141,14 @@ class FolderTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        AspectRatio(aspectRatio: 160 / 120, child: CustomPaint(painter: _FolderPainter(tint(name, a: .55)), size: Size.infinite)),
+        AspectRatio(aspectRatio: 160 / 120, child: CustomPaint(painter: _FolderPainter(MarkBaseTheme.of(context)), size: Size.infinite)),
         const SizedBox(height: 4),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(children: [
             Expanded(child: Text(shortFolder(name), maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.geist(fontSize: 13.5, fontWeight: FontWeight.w500, color: scheme.foreground))),
-            Text('$count', style: GoogleFonts.robotoMono(fontSize: 11, color: scheme.mutedForeground)),
+            Text('$count', style: GoogleFonts.geistMono(fontSize: 11, color: scheme.mutedForeground)),
           ]),
         ),
       ]),
@@ -171,8 +157,8 @@ class FolderTile extends StatelessWidget {
 }
 
 class _FolderPainter extends CustomPainter {
-  _FolderPainter(this.tab);
-  final Color tab;
+  _FolderPainter(this.c);
+  final MarkBaseColors c;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -190,18 +176,15 @@ class _FolderPainter extends CustomPainter {
       ..lineTo(20, 112)
       ..arcToPoint(const Offset(10, 102), radius: const Radius.circular(10))
       ..close();
-    canvas.drawPath(back, Paint()..color = tab);
+    canvas.drawPath(back, Paint()..color = c.elevated);
+    canvas.drawPath(back, Paint()..style = PaintingStyle.stroke..color = c.lineStrong);
     final front = RRect.fromRectAndRadius(const Rect.fromLTWH(10, 34, 140, 76), const Radius.circular(10));
-    canvas.drawShadow(Path()..addRRect(front), Colors.black, 10, true);
-    canvas.drawRRect(
-      front,
-      Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2B2B33), Color(0xFF15151A)]).createShader(front.outerRect),
-    );
-    canvas.drawRRect(front, Paint()..style = PaintingStyle.stroke..color = const Color(0xFF383842));
+    canvas.drawRRect(front, Paint()..color = c.surface);
+    canvas.drawRRect(front, Paint()..style = PaintingStyle.stroke..color = c.lineStrong);
   }
 
   @override
-  bool shouldRepaint(_FolderPainter old) => old.tab != tab;
+  bool shouldRepaint(_FolderPainter old) => old.c != c;
 }
 
 /// Text field used everywhere (search, add sheet) - same look as the web inputs.
@@ -244,9 +227,8 @@ class _MbFieldState extends State<MbField> {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: scheme.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: on ? scheme.primary : scheme.input, width: on ? 1.4 : 1),
-        boxShadow: on ? [BoxShadow(color: scheme.primary.withValues(alpha: .22), blurRadius: 0, spreadRadius: 3)] : null,
       ),
       child: Row(children: [
         if (widget.icon != null) ...[Icon(widget.icon, size: 19, color: scheme.mutedForeground), const SizedBox(width: 10)],
@@ -359,7 +341,7 @@ class _AddSheetState extends State<_AddSheet> {
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).padding.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('New bookmark', style: GoogleFonts.geist(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -.5, color: scheme.foreground)),
+          Text('New bookmark', style: GoogleFonts.geist(fontSize: 22, fontWeight: FontWeight.w500, letterSpacing: -.5, color: scheme.foreground)),
           const SizedBox(height: 3),
           Text('Saved to your library and synced everywhere.', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
           const SizedBox(height: 20),
@@ -367,14 +349,14 @@ class _AddSheetState extends State<_AddSheet> {
           const SizedBox(height: 10),
           MbField(controller: _title, hint: 'Title (optional)', icon: Icons.title_rounded),
           const SizedBox(height: 20),
-          Text('COLLECTION', style: GoogleFonts.geist(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: scheme.mutedForeground)),
+          Text('Collection', style: GoogleFonts.geist(fontSize: 12, fontWeight: FontWeight.w500, color: scheme.mutedForeground)),
           const SizedBox(height: 10),
           SizedBox(
             height: 38,
             child: ListView(scrollDirection: Axis.horizontal, children: [
               for (final f in folders) Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: chip(shortFolder(f), !_creating && _folder == f, () => setState(() { _folder = f; _creating = false; }), dot: tint(f)),
+                child: chip(shortFolder(f), !_creating && _folder == f, () => setState(() { _folder = f; _creating = false; })),
               ),
               chip('New', _creating, () => setState(() => _creating = true), icon: Icons.add_rounded),
             ]),
@@ -388,19 +370,11 @@ class _AddSheetState extends State<_AddSheet> {
           SizedBox(
             width: double.infinity,
             height: 52,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(15),
-                gradient: const LinearGradient(colors: [Color(0xFF9B6CF8), Color(0xFF7C4DFF)]),
-                boxShadow: [BoxShadow(color: const Color(0xFF8B5CF6).withValues(alpha: .45), blurRadius: 22, offset: const Offset(0, 8))],
-              ),
-              child: TextButton(
-                onPressed: _busy ? null : _save,
-                style: TextButton.styleFrom(foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
-                child: _busy
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text('Save bookmark', style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w600)),
-              ),
+            child: ShadButton(
+              onPressed: _busy ? null : _save,
+              child: _busy
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text('Save bookmark', style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w500)),
             ),
           ),
         ]),

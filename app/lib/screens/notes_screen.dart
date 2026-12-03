@@ -52,7 +52,7 @@ class _NotesScreenState extends State<NotesScreen> {
               Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Notes', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
+                    Text('Notes', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w500, letterSpacing: -.6, color: scheme.foreground)),
                     Text('Synced everywhere, searchable', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
                   ]),
                 ),
@@ -75,7 +75,7 @@ class _NotesScreenState extends State<NotesScreen> {
                       decoration: BoxDecoration(color: scheme.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: scheme.border)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(n.title.isEmpty ? 'Untitled' : n.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w600, color: scheme.foreground)),
+                            style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w500, color: scheme.foreground)),
                         if (n.body.isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Text(n.body, maxLines: 2, overflow: TextOverflow.ellipsis,
@@ -151,7 +151,7 @@ class _NoteEditorState extends State<NoteEditor> {
           TextField(
             controller: _title,
             onChanged: (_) => _schedule(),
-            style: GoogleFonts.geist(fontSize: 22, fontWeight: FontWeight.w600, color: scheme.foreground),
+            style: GoogleFonts.geist(fontSize: 22, fontWeight: FontWeight.w500, color: scheme.foreground),
             decoration: InputDecoration(border: InputBorder.none, hintText: 'Title', hintStyle: TextStyle(color: scheme.mutedForeground)),
           ),
           Expanded(

@@ -284,7 +284,7 @@ export function PopupApp() {
         <div className="flex items-center gap-2.5">
           <Logo size={30} />
           <div className="leading-tight">
-            <p className="text-sm font-semibold">MarkBase</p>
+            <p className="text-sm font-medium">MarkBase</p>
             <p className="text-[11px] text-subtle">
               {isSignedIn ? "Workspace" : "Signed out"}
             </p>
@@ -436,7 +436,7 @@ export function PopupApp() {
                     className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
                       isBookmarked
                         ? "bg-elevated hover:bg-line text-muted hover:text-fg border border-line"
-                        : "bg-accent hover:bg-accent/90 text-white shadow-xs"
+                        : "bg-accent hover:bg-accent/90 text-on-accent shadow-xs"
                     }`}
                   >
                     <Bookmark className="size-3.5" />
@@ -466,7 +466,7 @@ export function PopupApp() {
                   <GoogleIcon />
                 </div>
                 <div>
-                  <h4 className="text-xs font-semibold text-fg">
+                  <h4 className="text-xs font-medium text-fg">
                     Google Sign-In Required
                   </h4>
                   <p className="text-[11px] text-muted mt-1 leading-relaxed">
@@ -476,7 +476,7 @@ export function PopupApp() {
                 </div>
                 <button
                   onClick={handleGoogleSignIn}
-                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-accent hover:bg-accent/90 text-white transition-colors flex items-center justify-center gap-2 shadow-xs"
+                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-accent hover:bg-accent/90 text-on-accent transition-colors flex items-center justify-center gap-2 shadow-xs"
                 >
                   <GoogleIcon />
                   <span>Sign in with Google</span>
@@ -486,7 +486,7 @@ export function PopupApp() {
               <section className="bg-surface rounded-2xl border border-line p-3 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-semibold text-fg">
+                    <h4 className="text-xs font-medium text-fg">
                       Two-Way Sync Active
                     </h4>
                     <p className="text-[11px] text-muted">
@@ -524,7 +524,7 @@ export function PopupApp() {
                 <button
                   onClick={handleSyncNow}
                   disabled={syncing}
-                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-accent hover:bg-accent/90 text-white transition-colors flex items-center justify-center gap-2 shadow-xs"
+                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-accent hover:bg-accent/90 text-on-accent transition-colors flex items-center justify-center gap-2 shadow-xs"
                 >
                   <RefreshCw
                     className={`size-3.5 ${syncing ? "animate-spin" : ""}`}
@@ -593,12 +593,12 @@ export function PopupApp() {
                       className="size-10 rounded-full border border-line object-cover"
                     />
                   ) : (
-                    <div className="size-10 rounded-full bg-accent/20 text-accent flex items-center justify-center font-bold text-sm">
+                    <div className="size-10 rounded-full bg-accent/20 text-accent flex items-center justify-center font-medium text-sm">
                       {sessionUser?.name?.[0] || "U"}
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-fg truncate">
+                    <div className="text-xs font-medium text-fg truncate">
                       {sessionUser?.name || "Connected"}
                     </div>
                     <div className="text-[11px] text-muted truncate">
@@ -625,7 +625,7 @@ export function PopupApp() {
                   <GoogleIcon />
                 </div>
                 <div>
-                  <h4 className="text-xs font-semibold text-fg">
+                  <h4 className="text-xs font-medium text-fg">
                     Google Account
                   </h4>
                   <p className="text-[11px] text-muted mt-1 leading-relaxed">
@@ -635,7 +635,7 @@ export function PopupApp() {
                 </div>
                 <button
                   onClick={handleGoogleSignIn}
-                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-accent hover:bg-accent/90 text-white transition-colors flex items-center justify-center gap-2 shadow-xs"
+                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-accent hover:bg-accent/90 text-on-accent transition-colors flex items-center justify-center gap-2 shadow-xs"
                 >
                   <GoogleIcon />
                   <span>Sign in with Google</span>
@@ -644,7 +644,7 @@ export function PopupApp() {
             )}
 
             <div className="bg-surface border border-line rounded-xl p-3 space-y-2">
-              <h4 className="text-xs font-semibold text-fg">Preferences</h4>
+              <h4 className="text-xs font-medium text-fg">Preferences</h4>
               <div className="flex items-center justify-between text-xs py-1">
                 <span className="text-muted">Smart History</span>
                 <input

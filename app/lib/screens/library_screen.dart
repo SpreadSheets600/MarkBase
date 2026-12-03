@@ -6,6 +6,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api.dart';
 import '../library.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -89,19 +90,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     border: Border.all(color: scheme.border),
                   ),
                   child: Row(children: [
-                    Container(
-                      width: 38, height: 38,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        gradient: const LinearGradient(colors: [Color(0xFF8B5CF6), Color(0xFF6366F1)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                        boxShadow: const [BoxShadow(color: Color(0x668B5CF6), blurRadius: 18, offset: Offset(0, 6))],
-                      ),
-                      child: const Icon(Icons.bookmark_rounded, color: Colors.white, size: 21),
-                    ),
+                    Icon(Icons.bookmark_rounded, color: scheme.primary, size: 30),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('MarkBase', style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w600, color: scheme.foreground)),
+                        Text('MarkBase', style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w500, color: scheme.foreground)),
                         Text(
                           switch (library.phase) {
                             'ok' => '${library.bookmarks.length} bookmarks · ${library.folders.length} collections',
@@ -237,7 +230,7 @@ class _Pill extends StatelessWidget {
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: on ? Colors.white.withValues(alpha: .07) : Colors.transparent,
+          color: on ? MarkBaseTheme.of(context).elevated : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: on ? scheme.input : scheme.border),
         ),

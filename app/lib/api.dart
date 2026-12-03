@@ -156,10 +156,8 @@ class MarkBaseApi {
       ((await _req('GET', '/v1/pages'))['pages'] as List? ?? []).map((j) => PageEntry.fromJson(j as Map<String, dynamic>)).toList();
   Future<PageInfo> pageInfo(String url) async => PageInfo.fromJson(await _req('GET', '/v1/page?url=${Uri.encodeComponent(url)}'));
   Future<void> forgetPage(String url) => _req('DELETE', '/v1/pages?url=${Uri.encodeComponent(url)}');
-  Future<({String id, String title})> addBookmark(String url, String title, String folder) async {
-    final r = await _req('POST', '/v1/bookmarks', {'url': url, 'title': title, 'folder_path': folder});
-    return (id: r['id'] as String? ?? '', title: r['title'] as String? ?? title);
-  }
+  Future<void> addBookmark(String url, String title, String folder) =>
+      _req('POST', '/v1/bookmarks', {'url': url, 'title': title, 'folder_path': folder});
   Future<void> trash(List<String> ids) => _req('POST', '/v1/bookmarks/trash', {'ids': ids});
   Future<List<Note>> notes() async =>
       ((await _req('GET', '/v1/notes'))['notes'] as List? ?? []).map((j) => Note.fromJson(j as Map<String, dynamic>)).toList();
