@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -81,31 +81,40 @@ class _LibraryScreenState extends State<LibraryScreen> {
             sliver: SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               sliver: SliverList.list(children: [
-                Row(children: [
-                  Container(
-                    width: 38, height: 38,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      gradient: const LinearGradient(colors: [Color(0xFF8B5CF6), Color(0xFF6366F1)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                    ),
-                    child: const Icon(Icons.bookmark_rounded, color: Colors.white, size: 21),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: scheme.card,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: scheme.border),
                   ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('MarkBase', style: GoogleFonts.inter(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.4, color: scheme.foreground)),
-                      Text(
-                        switch (library.phase) {
-                          'ok' => '${library.bookmarks.length} bookmarks · ${library.folders.length} collections',
-                          'loading' => 'syncing…',
-                          'unconfigured' => 'sign in to sync',
-                          _ => 'your bookmarks, everywhere',
-                        },
-                        style: GoogleFonts.inter(fontSize: 12, color: scheme.mutedForeground),
+                  child: Row(children: [
+                    Container(
+                      width: 38, height: 38,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        gradient: const LinearGradient(colors: [Color(0xFF8B5CF6), Color(0xFF6366F1)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                        boxShadow: const [BoxShadow(color: Color(0x668B5CF6), blurRadius: 18, offset: Offset(0, 6))],
                       ),
-                    ]),
-                  ),
-                ]),
+                      child: const Icon(Icons.bookmark_rounded, color: Colors.white, size: 21),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('MarkBase', style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w600, color: scheme.foreground)),
+                        Text(
+                          switch (library.phase) {
+                            'ok' => '${library.bookmarks.length} bookmarks · ${library.folders.length} collections',
+                            'loading' => 'syncing…',
+                            'unconfigured' => 'sign in to sync',
+                            _ => 'your bookmarks, everywhere',
+                          },
+                          style: GoogleFonts.geist(fontSize: 12, color: scheme.mutedForeground),
+                        ),
+                      ]),
+                    ),
+                  ]),
+                ),
                 const SizedBox(height: 16),
                 MbField(
                   controller: _q,
@@ -115,7 +124,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ? null
                       : GestureDetector(onTap: _q.clear, child: Icon(Icons.close_rounded, size: 18, color: scheme.mutedForeground)),
                 ),
-                if (folder.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  _Pill(label: 'All', count: library.bookmarks.length, on: folder.isEmpty, onTap: () => library.folder.value = ''),
+                  const SizedBox(width: 8),
+                  _Pill(
+                    label: 'Inbox',
+                    icon: Icons.inbox_rounded,
+                    count: library.bookmarks.where((b) => b.folder == inboxFolder).length,
+                    on: folder == inboxFolder,
+                    onTap: () => library.folder.value = inboxFolder,
+                  ),
+                ]),
+                if (folder.isNotEmpty && folder != inboxFolder) ...[
                   const SizedBox(height: 12),
                   Align(
                     alignment: Alignment.centerLeft,
@@ -145,7 +166,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             child: Column(children: [
               Icon(icon, size: 38, color: scheme.mutedForeground),
               const SizedBox(height: 12),
-              Text(text, textAlign: TextAlign.center, style: GoogleFonts.inter(fontSize: 13.5, height: 1.5, color: scheme.mutedForeground)),
+              Text(text, textAlign: TextAlign.center, style: GoogleFonts.geist(fontSize: 13.5, height: 1.5, color: scheme.mutedForeground)),
               if (action != null) ...[const SizedBox(height: 16), action],
             ]),
           ),
@@ -191,5 +212,42 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
       ),
     ];
+  }
+}
+
+/// Same folder the share sheet, extension and dashboard save into.
+const inboxFolder = 'Other bookmarks / Inbox';
+
+/// Filter pill matching the dashboard's nav-row look (active = white/7% fill).
+class _Pill extends StatelessWidget {
+  const _Pill({required this.label, required this.count, required this.on, required this.onTap, this.icon});
+  final String label;
+  final int count;
+  final bool on;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = ShadTheme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: on ? Colors.white.withValues(alpha: .07) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: on ? scheme.input : scheme.border),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 15, color: on ? scheme.foreground : scheme.mutedForeground), const SizedBox(width: 6)],
+          Text(label, style: GoogleFonts.geist(fontSize: 13, color: on ? scheme.foreground : scheme.mutedForeground)),
+          const SizedBox(width: 6),
+          Text('$count', style: GoogleFonts.geistMono(fontSize: 11, color: scheme.mutedForeground)),
+        ]),
+      ),
+    );
   }
 }

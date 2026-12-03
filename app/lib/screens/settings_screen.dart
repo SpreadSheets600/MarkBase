@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -44,7 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final scheme = ShadTheme.of(context).colorScheme;
     Widget section(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(4, 22, 0, 8),
-          child: Text(t.toUpperCase(), style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: scheme.mutedForeground)),
+          child: Text(t.toUpperCase(), style: GoogleFonts.geist(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: scheme.mutedForeground)),
         );
     Widget card(Widget child) => Container(
           padding: const EdgeInsets.all(16),
@@ -57,20 +57,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 130),
         children: [
-          Text('Settings', style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
+          Text('Settings', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
           section('Account'),
           card(signedIn
               ? Row(children: [
                   CircleAvatar(
                     radius: 22,
                     backgroundColor: scheme.accent,
-                    child: Text((name.isNotEmpty ? name : '?')[0].toUpperCase(), style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: scheme.foreground)),
+                    child: Text((name.isNotEmpty ? name : '?')[0].toUpperCase(), style: GoogleFonts.geist(fontWeight: FontWeight.w700, color: scheme.foreground)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(name, style: GoogleFonts.inter(fontSize: 14.5, fontWeight: FontWeight.w600, color: scheme.foreground)),
-                      if (me.email.isNotEmpty) Text(me.email, style: GoogleFonts.inter(fontSize: 12.5, color: scheme.mutedForeground)),
+                      Text(name, style: GoogleFonts.geist(fontSize: 14.5, fontWeight: FontWeight.w600, color: scheme.foreground)),
+                      if (me.email.isNotEmpty) Text(me.email, style: GoogleFonts.geist(fontSize: 12.5, color: scheme.mutedForeground)),
                     ]),
                   ),
                   ShadButton.outline(
@@ -85,7 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ])
               : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Sign in to sync your library across your browsers and this phone.',
-                      style: GoogleFonts.inter(fontSize: 13, height: 1.5, color: scheme.mutedForeground)),
+                      style: GoogleFonts.geist(fontSize: 13, height: 1.5, color: scheme.mutedForeground)),
                   const SizedBox(height: 14),
                   ShadButton(
                     width: double.infinity,
@@ -121,7 +121,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                             Icon(icon, size: 15, color: on ? scheme.foreground : scheme.mutedForeground),
                             const SizedBox(width: 6),
-                            Text(label, style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w500, color: on ? scheme.foreground : scheme.mutedForeground)),
+                            Text(label, style: GoogleFonts.geist(fontSize: 12.5, fontWeight: FontWeight.w500, color: on ? scheme.foreground : scheme.mutedForeground)),
                           ]),
                         ),
                       );
@@ -133,7 +133,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           section('About'),
           card(Text(
             'Bookmarks sync when your browser opens and every 15 minutes. Pages you read in the extension are kept for 60 days and searchable by content.',
-            style: GoogleFonts.inter(fontSize: 12.5, height: 1.55, color: scheme.mutedForeground),
+            style: GoogleFonts.geist(fontSize: 12.5, height: 1.55, color: scheme.mutedForeground),
           )),
         ],
       ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -22,9 +22,9 @@ class CollectionsScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
               sliver: SliverToBoxAdapter(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Collections', style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
+                  Text('Collections', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
                   const SizedBox(height: 2),
-                  Text('${folders.length} collections', style: GoogleFonts.inter(fontSize: 13, color: scheme.mutedForeground)),
+                  Text('${folders.length} collections', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
                 ]),
               ),
             ),
@@ -33,7 +33,7 @@ class CollectionsScreen extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(40),
                   child: Text('Folders from your browser bookmarks appear here after the first sync.',
-                      textAlign: TextAlign.center, style: GoogleFonts.inter(color: scheme.mutedForeground)),
+                      textAlign: TextAlign.center, style: GoogleFonts.geist(color: scheme.mutedForeground)),
                 ),
               )
             else
