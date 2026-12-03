@@ -46,7 +46,7 @@ jobs:
           cd app
           flutter pub get
           flutter build web --release --base-href=/app/
-          flutter build apk --release || echo "APK build skipped (requires Android keystore configuration)"
+          flutter build apk --release
 
       - name: Package Flutter Web
         run: |
