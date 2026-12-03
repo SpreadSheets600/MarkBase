@@ -6,6 +6,7 @@ import {
   FileText,
   Folder,
   History,
+  Inbox,
   Menu,
   Plus,
   Search,
@@ -29,6 +30,8 @@ import { Notes } from "./Notes";
 import { Trash } from "./Trash";
 import { History as HistoryView } from "./History";
 import { Settings as SettingsView } from "./Settings";
+
+const INBOX = "Other bookmarks / Inbox";
 
 const same = (a: Route, b: Route) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -175,6 +178,12 @@ function ShellInner() {
             count={bookmarks?.length}
           />
           <Item
+            r={{ k: "folder", name: INBOX }}
+            icon={Inbox}
+            label="Inbox"
+            count={bookmarks?.filter((b) => b.folder_path === INBOX).length}
+          />
+          <Item
             r={{ k: "collections" }}
             icon={Folder}
             label="Collections"
@@ -269,7 +278,7 @@ function ShellInner() {
 
   return (
     <div className="flex h-full gap-2 p-2">
-      <aside className="hidden w-[248px] shrink-0 overflow-hidden rounded-2xl border border-line bg-[#0b0b0e] md:block">
+      <aside className="hidden w-[248px] shrink-0 overflow-hidden rounded-2xl border border-line bg-panel md:block">
         {sidebar}
       </aside>
       <AnimatePresence>
@@ -285,7 +294,7 @@ function ShellInner() {
               onClick={() => setNav(false)}
             />
             <motion.aside
-              className="relative h-full w-[280px] border-r border-line bg-[#0b0b0e]"
+              className="relative h-full w-[280px] border-r border-line bg-panel"
               initial={{ x: -280 }}
               animate={{ x: 0 }}
               exit={{ x: -280 }}
@@ -297,7 +306,7 @@ function ShellInner() {
         )}
       </AnimatePresence>
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-[#0b0b0e]">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-panel">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3 md:px-5">
           <Button
             variant="ghost"

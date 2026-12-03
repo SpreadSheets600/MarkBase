@@ -45,7 +45,21 @@ class _ShellState extends State<Shell> {
     if (m == null || !mounted) return;
     final url = m.group(0)!;
     final title = (text ?? '').replaceFirst(url, '').trim();
-    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) showAddSheet(context, url: url, title: title); });
+    _saveShared(url, title);
+  }
+
+  /// Shared links save straight to the Inbox; the server fills in title and page text.
+  Future<void> _saveShared(String url, String title) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final saved = await library.add(url, title, 'Other bookmarks / Inbox');
+      messenger.showSnackBar(SnackBar(
+        content: Text('Saved to Inbox: ${saved.title}', maxLines: 1, overflow: TextOverflow.ellipsis),
+        action: SnackBarAction(label: 'Undo', onPressed: () => library.undoAdd(saved.id)),
+      ));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override

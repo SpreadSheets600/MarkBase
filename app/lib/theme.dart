@@ -6,7 +6,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 ///
 /// The palettes mirror the dashboard and the extension:
 ///   light  bg #FBFBFC · card #FFFFFF · border #E7E7EA · ink #141418
-///   dark   bg #08080B · card #0D0D12 · border #22222B · ink #FAFAFA
+///   dark   bg #09090B · card #0D0D12 · border #22222B · ink #FAFAFA
 /// Accent is the same violet ramp everywhere (#7C3AED → #8B5CF6).
 abstract final class MarkBaseTheme {
   static const violet = Color(0xFF8B5CF6);
