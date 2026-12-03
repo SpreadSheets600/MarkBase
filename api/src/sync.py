@@ -1,9 +1,10 @@
 import hashlib
+import html as htmllib
 import re
 import time
 import uuid
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
 
 import js
 from pyodide.ffi import to_js
@@ -35,6 +36,19 @@ def to_int(value, default=0):
 
 def clip(value, n):
     return str(value or "")[:n]
+
+
+X_HOSTS = ("x.com", "twitter.com", "mobile.twitter.com")
+TRACKING = re.compile(r"^(utm_.*|fbclid|gclid|igshid|igsh|si|ref_src|ref_url)$")
+
+
+def canonical(url):
+    """Strip tracking params so the same post shared twice maps to one bookmark."""
+    u = urlparse(url)
+    if (u.hostname or "").removeprefix("www.") in X_HOSTS:
+        return urlunparse(u._replace(query="", fragment=""))  # only tracking params
+    query = [(k, v) for k, v in parse_qsl(u.query) if not TRACKING.match(k)]
+    return urlunparse(u._replace(query=urlencode(query), fragment=""))
 
 
 async def rows(db, sql, *args):
@@ -149,13 +163,15 @@ async def add_bookmark(db, data):
     url = clip(data.get("url"), 2048).strip()
     if not re.match(r"^https?://", url):
         return {"error": "a valid http(s) url is required"}, 400
+    url = canonical(url)
     folder = clip(data.get("folder_path"), 512) or "Bookmarks bar"
+    title = clip(data.get("title"), 512) or url
     now = now_ms()
     await (
         db.prepare(UPSERT)
         .bind(
             key_of(folder, url),
-            clip(data.get("title"), 512) or url,
+            title,
             url,
             folder,
             0,
@@ -165,7 +181,11 @@ async def add_bookmark(db, data):
         )
         .run()
     )
-    return {"ok": True, "id": key_of(folder, url)}, 200
+    row_id = key_of(folder, url)
+    # Fills title/description/image/text now so the new bookmark is searchable at once.
+    await enrich_one(db, {"id": row_id, "url": url, "title": title})
+    found = await rows(db, "SELECT title FROM bookmarks WHERE id = ?", row_id)
+    return {"ok": True, "id": row_id, "title": found[0]["title"] if found else title}, 200
 
 
 async def set_state(db, ids, deleted):
@@ -485,11 +505,35 @@ class _Page(HTMLParser):
                 self.text.append(s)
 
 
+async def oembed_x(url):
+    """X/Twitter pages sit behind a login wall; the public oEmbed endpoint returns the post text."""
+    # shortcut: X only, add Reddit/YouTube/Bluesky oEmbed hosts when you share those often.
+    resp = await js.fetch(
+        "https://publish.twitter.com/oembed?omit_script=1&url=" + js.encodeURIComponent(url),
+        to_js(
+            {"signal": js.AbortSignal.timeout(6000)},
+            dict_converter=js.Object.fromEntries,
+        ),
+    )
+    if not resp.ok:
+        return "", ""
+    data = py(await resp.json())
+    text = htmllib.unescape(re.sub(r"<[^>]+>", " ", data.get("html", "")))
+    text = " ".join(text.split())
+    return data.get("author_name", ""), text
+
+
 async def enrich_one(db, row):
     url = row["url"]
-    image = desc = content = ""
+    title = image = desc = content = ""
     try:
-        if urlparse(url).scheme in ("http", "https"):
+        host = (urlparse(url).hostname or "").removeprefix("www.")
+        if host in X_HOSTS:
+            author, text = await oembed_x(url)
+            if text:
+                title = f"{author}: {text}"[:120] if author else text[:120]
+                desc, content = text[:600], text
+        elif urlparse(url).scheme in ("http", "https"):
             opts = to_js(
                 {
                     "headers": {
@@ -508,6 +552,7 @@ async def enrich_one(db, row):
                 p = _Page()
                 p.feed(html)
                 m = p.meta
+                title = (m.get("og:title") or p.title or "").strip()[:512]
                 image = (
                     m.get("og:image")
                     or m.get("twitter:image")
@@ -527,9 +572,10 @@ async def enrich_one(db, row):
         pass
     await (
         db.prepare(
-            "UPDATE bookmarks SET image = ?, description = ?, content = CASE WHEN content = '' THEN ? ELSE content END, enriched_at = ? WHERE id = ?"
+            "UPDATE bookmarks SET image = ?, description = ?, content = CASE WHEN content = '' THEN ? ELSE content END, "
+            "title = CASE WHEN ? != '' AND (title = '' OR title = url) THEN ? ELSE title END, enriched_at = ? WHERE id = ?"
         )
-        .bind(image, desc, content, now_ms(), row["id"])
+        .bind(image, desc, content, title, title, now_ms(), row["id"])
         .run()
     )
 

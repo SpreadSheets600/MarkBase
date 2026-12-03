@@ -70,8 +70,14 @@ class LibraryStore extends ChangeNotifier {
     await _api.trash([b.id]);
   }
 
-  Future<void> add(String url, String title, String folder) async {
-    await _api.addBookmark(url, title, folder);
+  Future<({String id, String title})> add(String url, String title, String folder) async {
+    final saved = await _api.addBookmark(url, title, folder);
+    await refresh();
+    return saved;
+  }
+
+  Future<void> undoAdd(String id) async {
+    await _api.trash([id]);
     await refresh();
   }
 
