@@ -115,7 +115,7 @@ Mobile rules: bottom dock replaces the sidebar, sheets replace dialogs (24px top
 
 Open:
 
-1. Flutter font is Inter, web is Geist. Switch once `google_fonts` is confirmed to ship Geist (or bundle the font files) and the app can be built and checked.
+1. ~~Flutter font is Inter~~ Fixed: Flutter now uses Geist via `google_fonts` 9.
 2. Web has no light theme, Flutter has one. Decide: drop it in Flutter or add it to web via `@theme` variables.
 3. Accent differs by theme (`#7C3AED` light, `#8B5CF6` dark). Intentional for contrast; keep.
 4. `web/src/components/ui/button.tsx` is lowercase while other component files are PascalCase.

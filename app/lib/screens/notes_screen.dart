@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -52,8 +52,8 @@ class _NotesScreenState extends State<NotesScreen> {
               Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Notes', style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
-                    Text('Synced everywhere, searchable', style: GoogleFonts.inter(fontSize: 13, color: scheme.mutedForeground)),
+                    Text('Notes', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
+                    Text('Synced everywhere, searchable', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
                   ]),
                 ),
                 ShadButton.outline(size: ShadButtonSize.sm, onPressed: _create, leading: const Icon(Icons.add_rounded, size: 16), child: const Text('New')),
@@ -62,7 +62,7 @@ class _NotesScreenState extends State<NotesScreen> {
               if (library.notes.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 60),
-                  child: Text('No notes yet. Jot something down.', textAlign: TextAlign.center, style: GoogleFonts.inter(color: scheme.mutedForeground)),
+                  child: Text('No notes yet. Jot something down.', textAlign: TextAlign.center, style: GoogleFonts.geist(color: scheme.mutedForeground)),
                 ),
               for (final n in library.notes)
                 Padding(
@@ -75,11 +75,11 @@ class _NotesScreenState extends State<NotesScreen> {
                       decoration: BoxDecoration(color: scheme.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: scheme.border)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(n.title.isEmpty ? 'Untitled' : n.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: scheme.foreground)),
+                            style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w600, color: scheme.foreground)),
                         if (n.body.isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Text(n.body, maxLines: 2, overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(fontSize: 12.5, height: 1.4, color: scheme.mutedForeground)),
+                              style: GoogleFonts.geist(fontSize: 12.5, height: 1.4, color: scheme.mutedForeground)),
                         ],
                       ]),
                     ),
@@ -151,7 +151,7 @@ class _NoteEditorState extends State<NoteEditor> {
           TextField(
             controller: _title,
             onChanged: (_) => _schedule(),
-            style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w600, color: scheme.foreground),
+            style: GoogleFonts.geist(fontSize: 22, fontWeight: FontWeight.w600, color: scheme.foreground),
             decoration: InputDecoration(border: InputBorder.none, hintText: 'Title', hintStyle: TextStyle(color: scheme.mutedForeground)),
           ),
           Expanded(
@@ -161,7 +161,7 @@ class _NoteEditorState extends State<NoteEditor> {
               maxLines: null,
               expands: true,
               textAlignVertical: TextAlignVertical.top,
-              style: GoogleFonts.inter(fontSize: 15, height: 1.55, color: scheme.foreground),
+              style: GoogleFonts.geist(fontSize: 15, height: 1.55, color: scheme.foreground),
               decoration: InputDecoration(border: InputBorder.none, hintText: 'Start writing…', hintStyle: TextStyle(color: scheme.mutedForeground)),
             ),
           ),
