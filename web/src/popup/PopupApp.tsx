@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import React, { useEffect, useState } from "react";
 import {
   Bookmark,
@@ -278,11 +279,16 @@ export function PopupApp() {
     : "";
 
   return (
-    <div className="flex flex-col h-[540px] w-[380px] bg-bg text-fg select-none font-sans overflow-hidden">
-      <header className="flex items-center justify-between px-3.5 py-2.5 border-b border-line bg-surface/70 backdrop-blur-md shrink-0">
-        <div className="flex items-center gap-2">
-          <Logo size={24} />
-          <span className="font-semibold text-sm tracking-tight">MarkBase</span>
+    <div className="flex flex-col gap-2 h-[540px] w-[380px] p-2 bg-bg text-fg select-none font-sans overflow-hidden">
+      <header className="flex items-center justify-between rounded-2xl border border-line bg-surface p-2 shrink-0">
+        <div className="flex items-center gap-2.5">
+          <Logo size={30} />
+          <div className="leading-tight">
+            <p className="text-sm font-semibold">MarkBase</p>
+            <p className="text-[11px] text-subtle">
+              {isSignedIn ? "Workspace" : "Signed out"}
+            </p>
+          </div>
           <span
             className={`size-2 rounded-full transition-colors ${
               syncing
@@ -327,47 +333,40 @@ export function PopupApp() {
         </div>
       </header>
 
-      <nav className="flex items-center border-b border-line bg-surface/40 px-3 text-xs font-medium shrink-0">
-        <button
-          onClick={() => setTab("sync")}
-          className={`flex items-center gap-1.5 py-2 px-2.5 border-b-2 transition-colors ${
-            tab === "sync"
-              ? "border-accent text-fg font-semibold"
-              : "border-transparent text-muted hover:text-fg"
-          }`}
-        >
-          <RefreshCw className="size-3.5" />
-          <span>Sync</span>
-        </button>
-        <button
-          onClick={() => setTab("library")}
-          className={`flex items-center gap-1.5 py-2 px-2.5 border-b-2 transition-colors ${
-            tab === "library"
-              ? "border-accent text-fg font-semibold"
-              : "border-transparent text-muted hover:text-fg"
-          }`}
-        >
-          <Folder className="size-3.5" />
-          <span>Library ({items.length})</span>
-        </button>
-        <button
-          onClick={() => setTab("settings")}
-          className={`flex items-center gap-1.5 py-2 px-2.5 border-b-2 transition-colors ${
-            tab === "settings"
-              ? "border-accent text-fg font-semibold"
-              : "border-transparent text-muted hover:text-fg"
-          }`}
-        >
-          <SettingsIcon className="size-3.5" />
-          <span>Account</span>
-        </button>
+      <nav className="relative flex shrink-0 items-center gap-1 rounded-xl border border-line bg-surface p-1 text-[13px]">
+        {(
+          [
+            ["sync", RefreshCw, "Sync"],
+            ["library", Folder, `Library (${items.length})`],
+            ["settings", SettingsIcon, "Account"],
+          ] as const
+        ).map(([id, Icon, label]) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            aria-current={tab === id ? "page" : undefined}
+            className={`relative flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg transition-colors ${
+              tab === id ? "text-fg" : "text-muted hover:text-fg"
+            }`}
+          >
+            {tab === id && (
+              <motion.span
+                layoutId="popup-pill"
+                className="absolute inset-0 rounded-lg bg-white/[0.07]"
+                transition={{ type: "spring", stiffness: 500, damping: 40 }}
+              />
+            )}
+            <Icon className="relative size-3.5" />
+            <span className="relative">{label}</span>
+          </button>
+        ))}
       </nav>
 
-      <main className="flex-1 overflow-y-auto p-3.5 space-y-3">
+      <main className="flex-1 space-y-3 overflow-y-auto rounded-2xl border border-line bg-panel p-3">
         {tab === "sync" && (
           <>
             {activeTab && (
-              <section className="bg-surface rounded-xl border border-line p-3 space-y-3 shadow-xs">
+              <section className="bg-surface rounded-2xl border border-line p-3 space-y-3">
                 <div className="flex items-start gap-2.5">
                   <div className="size-8 rounded-lg bg-elevated border border-line flex items-center justify-center shrink-0 overflow-hidden">
                     {hostname ? (
@@ -462,7 +461,7 @@ export function PopupApp() {
             )}
 
             {!isSignedIn ? (
-              <section className="bg-surface rounded-xl border border-line p-4 space-y-3 text-center">
+              <section className="bg-surface rounded-2xl border border-line p-4 space-y-3 text-center">
                 <div className="size-10 rounded-full bg-accent/15 border border-accent/20 flex items-center justify-center mx-auto text-accent">
                   <GoogleIcon />
                 </div>
@@ -484,7 +483,7 @@ export function PopupApp() {
                 </button>
               </section>
             ) : (
-              <section className="bg-surface rounded-xl border border-line p-3 space-y-3">
+              <section className="bg-surface rounded-2xl border border-line p-3 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="text-xs font-semibold text-fg">

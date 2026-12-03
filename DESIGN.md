@@ -78,6 +78,12 @@ animates between rows (spring 500/40). Drop target: `accent/20%` fill + 1px acce
 
 **Empty state.** One 16px icon in an `elevated` rounded square, one line of `muted` copy, one action button.
 
+**Thumbnail.** 16:10, 12px radius, `line` border. Fill is a hue-tinted gradient (hue hashed from the host) with the favicon in a 40px rounded tile and the host in mono below. Used identically on web and Flutter.
+
+**Workspace card.** `surface`, 1px `line`, 16px radius, 10px padding: 38px gradient logo tile (violet to indigo, soft violet glow), 15px/600 name, 12px `muted` subtitle. Top of the sidebar, the popup and the Flutter library.
+
+**Segmented nav / pill filter.** `surface` container, 12px radius, 4px padding; active item gets a `white/7%` rounded fill (animated between items on web and the popup). Flutter filter pills use the same fill with a mono count.
+
 **Login (hero) only:** Aurora backdrop, dot pattern masked radially, border-beam card, shimmer button, favicon marquee.
 These "magic" effects are reserved for the login and onboarding screens. Never use them in working views.
 
@@ -104,7 +110,7 @@ Favicons via the API's `/v1/favicon` proxy, falling back to a hue-hashed letter 
 | Concern | Web (Tailwind v4) | Extension popup | Flutter |
 | --- | --- | --- | --- |
 | Tokens | `@theme` in `index.css` | Same build, `popup.html` entry shares `index.css` | `MarkBaseTheme` in `app/lib/theme.dart` |
-| Layout | Two floating panes | Single 360px column, header search, list | Bottom dock + full-screen pages |
+| Layout | Two floating panes | 380px: workspace card, pill tabs, one floating `panel` | Workspace card, search, pill filters, bottom dock |
 | Cards | `BookmarkCard` grid / row list | Row list only | Card list, 2 columns on tablets |
 | Density | 36px rows | 36px rows | 44px rows (touch) |
 | Capture entry | `New bookmark` button, `Ctrl K` | Save-current-tab button, context menu | Android/iOS share sheet |
