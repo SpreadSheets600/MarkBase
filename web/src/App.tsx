@@ -124,13 +124,13 @@ export function App({ redirectToken }: { redirectToken?: string }) {
     return (
       <main className="grid h-full place-items-center px-6 text-center">
         <div>
-          <p className="text-lg font-semibold">You're signed in</p>
+          <p className="text-lg font-medium">You're signed in</p>
           <p className="mt-1 text-sm text-muted">
             Returning to the MarkBase app…
           </p>
           <a
             href={handoff}
-            className="mt-6 inline-flex h-10 items-center rounded-lg bg-accent px-5 text-sm font-medium text-white"
+            className="mt-6 inline-flex h-10 items-center rounded-lg bg-accent px-5 text-sm font-medium text-on-accent"
           >
             Open MarkBase
           </a>

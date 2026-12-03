@@ -5,7 +5,6 @@ import { GRID, usePrefs } from "@/lib/prefs";
 import { folderShort } from "@/lib/api";
 import { BookmarkCard, BookmarkRow } from "@/components/BookmarkCard";
 import { Empty, LayoutToggle, PageHeader, SkeletonGrid } from "./Header";
-import { BlurFade } from "@/components/magic/blur-fade";
 import { useSelection } from "@/lib/select";
 import { Button } from "@/components/ui/button";
 
@@ -89,9 +88,9 @@ export function Bookmarks({
       ) : prefs.layout === "grid" ? (
         <div className={`grid gap-3 ${GRID[prefs.cols]}`}>
           {list.map((b, i) => (
-            <BlurFade key={b.id} delay={Math.min(i, 14) * 0.02} y={6}>
+            <div key={b.id}>
               <BookmarkCard b={b} order={order} />
-            </BlurFade>
+            </div>
           ))}
         </div>
       ) : (

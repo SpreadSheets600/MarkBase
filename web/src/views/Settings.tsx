@@ -17,7 +17,7 @@ const Card = ({
   children: React.ReactNode;
 }) => (
   <section className="mb-6">
-    <h2 className="mb-2 text-xs font-medium uppercase tracking-widest text-subtle">
+    <h2 className="mb-2 text-xs font-medium text-subtle">
       {title}
     </h2>
     <div className="divide-y divide-line rounded-2xl border border-line bg-surface">

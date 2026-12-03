@@ -6,6 +6,7 @@ searchable without opening the app. Phone first, desktop via the extension and c
 ## Decisions (confirmed)
 
 - **Android only.** No iOS share extension, no PWA share target.
+- **Share never opens the app.** A native `ShareActivity` posts to `/v1/bookmarks` in the background and shows a toast.
 - **Silent save.** Share saves immediately to `Other bookmarks / Inbox` with an Undo snackbar. The folder path is nested under
   `Other bookmarks` because the extension maps a top-level unknown folder onto that root and would duplicate the row.
 - **Free tier only, no card.** Cloudflare's [pricing page](https://www.cloudflare.com/plans.md) lists Workers AI at 10,000 Neurons/day free
@@ -92,7 +93,7 @@ selection saves a note with the page URL as source. Keyboard command (`commands`
 - **Contract test:** one script that POSTs sample share payloads (X, Reddit, TikTok, plain text, tracking-laden URL) at a local `wrangler dev` and asserts the Inbox row.
 - **Release:** existing tag-triggered `release.yml`; add the signed APK as a release asset.
 - **Observability:** log capture source, enrich latency and failure reason (no URLs or content in logs) to Workers Analytics Engine.
-- **Process:** per your CLAUDE.md, each item below is a GitHub issue → branch → PR with `feat:`/`fix:` squash titles.
+- **Process:** each item below is a GitHub issue → branch → PR with `feat:`/`fix:` squash titles.
 
 ## Milestones
 

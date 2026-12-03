@@ -45,7 +45,7 @@ export function SelectionBar() {
               className="flex items-center gap-1.5 rounded-2xl border border-line-strong bg-elevated/95 p-1.5 pl-4 shadow-2xl shadow-black/60 backdrop-blur-xl"
             >
               <span className="mr-2 text-sm">
-                <b className="font-semibold">{n}</b>{" "}
+                <b className="font-medium">{n}</b>{" "}
                 <span className="text-muted">selected</span>
               </span>
               <Button

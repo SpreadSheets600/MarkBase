@@ -73,7 +73,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
+        <h1 className="flex items-center gap-2.5 text-2xl font-medium tracking-tight">
           {icon}
           <span className="truncate">{title}</span>
         </h1>

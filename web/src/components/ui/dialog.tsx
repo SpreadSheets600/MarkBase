@@ -20,7 +20,7 @@ export function DialogContent({
       <D.Content
         className={`fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] ${wide ? "max-w-2xl" : "max-w-md"} max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line-strong bg-surface p-6 shadow-2xl shadow-black/50 focus:outline-none`}
       >
-        <D.Title className="text-base font-semibold">{title}</D.Title>
+        <D.Title className="text-base font-medium">{title}</D.Title>
         <D.Description className="mt-1 text-sm text-muted">
           {description}
         </D.Description>

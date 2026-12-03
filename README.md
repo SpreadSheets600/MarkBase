@@ -49,7 +49,7 @@ MarkBase is structured as four unified surfaces that stay in continuous two-way 
 
 ### 5. Polished UI & Vector Icon System
 
-- Built with a modern dark palette (`#09090b` solid base, `#111115` surface, `#8b5cf6` violet accents).
+- One graphite palette with a single amber accent, shared by the dashboard, extension and app from `design/tokens.json` (see [`DESIGN.md`](DESIGN.md)).
 - Strictly vector-based: zero emojis, using Feather / Lucide SVG icons across all interfaces.
 - Generous spacing with clean key-value inspector status rows and an in-flow dock bar that eliminates floating overlay clipping.
 

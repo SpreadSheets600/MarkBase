@@ -3,7 +3,6 @@ import { useDropTarget } from "@/lib/select";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { FolderIcon } from "@/components/FolderIcon";
-import { BlurFade } from "@/components/magic/blur-fade";
 import { Empty, PageHeader } from "./Header";
 import type { Route } from "@/lib/route";
 
@@ -27,7 +26,7 @@ function Tile({
     >
       <FolderIcon
         name={f.name}
-        className="w-full drop-shadow-[0_14px_20px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:-translate-y-1"
+        className="w-full"
       />
       <div className="mt-2 flex items-baseline justify-between gap-2 px-1">
         <span className="truncate text-sm font-medium">{f.short}</span>
@@ -61,9 +60,9 @@ export function Collections({
       ) : (
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
           {folders.map((f, i) => (
-            <BlurFade key={f.name} delay={Math.min(i, 16) * 0.025}>
+            <div key={f.name}>
               <Tile f={f} go={go} />
-            </BlurFade>
+            </div>
           ))}
         </div>
       )}
