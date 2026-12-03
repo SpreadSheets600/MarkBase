@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -65,7 +65,7 @@ abstract final class MarkBaseTheme {
         brightness: Brightness.light,
         colorScheme: lightScheme,
         radius: const BorderRadius.all(Radius.circular(14)),
-        textTheme: ShadTextTheme.fromGoogleFont(GoogleFonts.inter),
+        textTheme: ShadTextTheme.fromGoogleFont(GoogleFonts.geist),
         primaryButtonTheme: const ShadButtonTheme(
           height: 44,
           backgroundColor: Color(0xFF7C3AED),
@@ -88,7 +88,7 @@ abstract final class MarkBaseTheme {
         brightness: Brightness.dark,
         colorScheme: darkScheme,
         radius: const BorderRadius.all(Radius.circular(14)),
-        textTheme: ShadTextTheme.fromGoogleFont(GoogleFonts.inter),
+        textTheme: ShadTextTheme.fromGoogleFont(GoogleFonts.geist),
         primaryButtonTheme: const ShadButtonTheme(
           height: 44,
           backgroundColor: Color(0xFF8B5CF6),
@@ -116,7 +116,7 @@ abstract final class MarkBaseTheme {
         brightness: brightness,
       ),
       scaffoldBackgroundColor: dark ? const Color(0xFF09090B) : const Color(0xFFFBFBFC),
-      fontFamily: GoogleFonts.inter().fontFamily,
+      fontFamily: GoogleFonts.geist().fontFamily,
     );
   }
 

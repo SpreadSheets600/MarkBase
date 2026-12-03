@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -56,9 +56,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 130),
           children: [
-            Text('History', style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
+            Text('History', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -.6, color: scheme.foreground)),
             const SizedBox(height: 2),
-            Text('Pages you read, kept 60 days', style: GoogleFonts.inter(fontSize: 13, color: scheme.mutedForeground)),
+            Text('Pages you read, kept 60 days', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
             const SizedBox(height: 16),
             if (pages == null)
               const Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
@@ -68,7 +68,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 child: Text(
                   _error ?? 'Nothing remembered yet. Turn on Smart history in the browser extension and the pages you read show up here.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(fontSize: 13.5, height: 1.5, color: scheme.mutedForeground),
+                  style: GoogleFonts.geist(fontSize: 13.5, height: 1.5, color: scheme.mutedForeground),
                 ),
               )
             else
@@ -91,10 +91,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(p.title.isEmpty ? p.url : p.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: scheme.foreground)),
+                                style: GoogleFonts.geist(fontSize: 14, fontWeight: FontWeight.w500, color: scheme.foreground)),
                             const SizedBox(height: 2),
                             Text('${p.host}  ·  ${_ago(p.visited)}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(fontSize: 12, color: scheme.mutedForeground)),
+                                style: GoogleFonts.geist(fontSize: 12, color: scheme.mutedForeground)),
                           ]),
                         ),
                         Icon(Icons.chevron_right_rounded, color: scheme.mutedForeground),
@@ -129,22 +129,22 @@ class _HistoryDetailState extends State<HistoryDetail> {
     Widget row(String l, String v, bool on) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 11),
           child: Row(children: [
-            Expanded(child: Text(l, style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: scheme.foreground))),
+            Expanded(child: Text(l, style: GoogleFonts.geist(fontSize: 14, fontWeight: FontWeight.w500, color: scheme.foreground))),
             Container(width: 7, height: 7, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: on ? const Color(0xFF34D399) : scheme.mutedForeground, shape: BoxShape.circle)),
-            Text(v, style: GoogleFonts.inter(fontSize: 12.5, color: scheme.mutedForeground)),
+            Text(v, style: GoogleFonts.geist(fontSize: 12.5, color: scheme.mutedForeground)),
           ]),
         );
 
     return Scaffold(
       backgroundColor: scheme.background,
-      appBar: AppBar(backgroundColor: scheme.background, elevation: 0, title: Text(e.host, style: GoogleFonts.inter(fontSize: 15, color: scheme.mutedForeground))),
+      appBar: AppBar(backgroundColor: scheme.background, elevation: 0, title: Text(e.host, style: GoogleFonts.geist(fontSize: 15, color: scheme.mutedForeground))),
       body: FutureBuilder<PageInfo>(
         future: _info,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
           final i = snap.data;
           return ListView(padding: const EdgeInsets.fromLTRB(18, 4, 18, 40), children: [
-            Text(e.title.isEmpty ? e.url : e.title, style: GoogleFonts.inter(fontSize: 21, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: -.4, color: scheme.foreground)),
+            Text(e.title.isEmpty ? e.url : e.title, style: GoogleFonts.geist(fontSize: 21, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: -.4, color: scheme.foreground)),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -180,13 +180,13 @@ class _HistoryDetailState extends State<HistoryDetail> {
             if (i != null && i.content.isNotEmpty) ...[
               const SizedBox(height: 22),
               Row(children: [
-                Expanded(child: Text('EXTRACTED CONTENT', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: scheme.mutedForeground))),
+                Expanded(child: Text('EXTRACTED CONTENT', style: GoogleFonts.geist(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: scheme.mutedForeground))),
                 GestureDetector(
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: i.content));
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied as markdown')));
                   },
-                  child: Text('Copy', style: GoogleFonts.inter(fontSize: 12.5, color: scheme.primary)),
+                  child: Text('Copy', style: GoogleFonts.geist(fontSize: 12.5, color: scheme.primary)),
                 ),
               ]),
               const SizedBox(height: 10),
@@ -199,10 +199,10 @@ class _HistoryDetailState extends State<HistoryDetail> {
                   imageBuilder: (uri, title, alt) => const SizedBox.shrink(),
                   onTapLink: (text, href, title) { if (href != null) launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication); },
                   styleSheet: MarkdownStyleSheet(
-                    p: GoogleFonts.inter(fontSize: 14, height: 1.6, color: const Color(0xFFD4D4D8)),
-                    h1: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600, color: scheme.foreground),
-                    h2: GoogleFonts.inter(fontSize: 16.5, fontWeight: FontWeight.w600, color: scheme.foreground),
-                    h3: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: scheme.foreground),
+                    p: GoogleFonts.geist(fontSize: 14, height: 1.6, color: const Color(0xFFD4D4D8)),
+                    h1: GoogleFonts.geist(fontSize: 18, fontWeight: FontWeight.w600, color: scheme.foreground),
+                    h2: GoogleFonts.geist(fontSize: 16.5, fontWeight: FontWeight.w600, color: scheme.foreground),
+                    h3: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w600, color: scheme.foreground),
                     a: TextStyle(color: scheme.primary),
                     code: GoogleFonts.robotoMono(fontSize: 12.5, backgroundColor: scheme.muted),
                     codeblockDecoration: BoxDecoration(color: scheme.background, borderRadius: BorderRadius.circular(10), border: Border.all(color: scheme.border)),
@@ -212,7 +212,7 @@ class _HistoryDetailState extends State<HistoryDetail> {
             ] else
               Padding(
                 padding: const EdgeInsets.only(top: 40),
-                child: Text('No text was extracted from this page.', textAlign: TextAlign.center, style: GoogleFonts.inter(color: scheme.mutedForeground)),
+                child: Text('No text was extracted from this page.', textAlign: TextAlign.center, style: GoogleFonts.geist(color: scheme.mutedForeground)),
               ),
           ]);
         },

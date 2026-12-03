@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -93,7 +93,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   const SizedBox(width: 11),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('MarkBase', style: GoogleFonts.inter(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.4, color: scheme.foreground)),
+                      Text('MarkBase', style: GoogleFonts.geist(fontSize: 19, fontWeight: FontWeight.w600, letterSpacing: -.4, color: scheme.foreground)),
                       Text(
                         switch (library.phase) {
                           'ok' => '${library.bookmarks.length} bookmarks · ${library.folders.length} collections',
@@ -101,7 +101,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           'unconfigured' => 'sign in to sync',
                           _ => 'your bookmarks, everywhere',
                         },
-                        style: GoogleFonts.inter(fontSize: 12, color: scheme.mutedForeground),
+                        style: GoogleFonts.geist(fontSize: 12, color: scheme.mutedForeground),
                       ),
                     ]),
                   ),
@@ -145,7 +145,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             child: Column(children: [
               Icon(icon, size: 38, color: scheme.mutedForeground),
               const SizedBox(height: 12),
-              Text(text, textAlign: TextAlign.center, style: GoogleFonts.inter(fontSize: 13.5, height: 1.5, color: scheme.mutedForeground)),
+              Text(text, textAlign: TextAlign.center, style: GoogleFonts.geist(fontSize: 13.5, height: 1.5, color: scheme.mutedForeground)),
               if (action != null) ...[const SizedBox(height: 16), action],
             ]),
           ),

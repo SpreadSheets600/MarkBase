@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -119,12 +119,12 @@ class BookmarkCard extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(b.title.isNotEmpty ? b.title : b.host,
                       maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(fontSize: 14.5, fontWeight: FontWeight.w500, color: scheme.foreground)),
+                      style: GoogleFonts.geist(fontSize: 14.5, fontWeight: FontWeight.w500, color: scheme.foreground)),
                   const SizedBox(height: 2),
                   Text(
                     b.snippet.isNotEmpty ? b.snippet : (b.folder.isEmpty ? b.host : '${b.host}  ·  ${shortFolder(b.folder)}'),
                     maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(fontSize: 11.5, color: scheme.mutedForeground),
+                    style: GoogleFonts.geist(fontSize: 11.5, color: scheme.mutedForeground),
                   ),
                 ]),
               ),
@@ -161,7 +161,7 @@ class FolderTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(children: [
             Expanded(child: Text(shortFolder(name), maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w500, color: scheme.foreground))),
+                style: GoogleFonts.geist(fontSize: 13.5, fontWeight: FontWeight.w500, color: scheme.foreground))),
             Text('$count', style: GoogleFonts.robotoMono(fontSize: 11, color: scheme.mutedForeground)),
           ]),
         ),
@@ -258,8 +258,8 @@ class _MbFieldState extends State<MbField> {
             keyboardType: widget.keyboardType,
             onSubmitted: widget.onSubmitted,
             cursorColor: scheme.primary,
-            style: GoogleFonts.inter(fontSize: 14.5, color: scheme.foreground),
-            decoration: InputDecoration.collapsed(hintText: widget.hint, hintStyle: GoogleFonts.inter(fontSize: 14.5, color: scheme.mutedForeground)),
+            style: GoogleFonts.geist(fontSize: 14.5, color: scheme.foreground),
+            decoration: InputDecoration.collapsed(hintText: widget.hint, hintStyle: GoogleFonts.geist(fontSize: 14.5, color: scheme.mutedForeground)),
           ),
         ),
         ?widget.trailing,
@@ -350,7 +350,7 @@ class _AddSheetState extends State<_AddSheet> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (dot != null) ...[Container(width: 7, height: 7, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)), const SizedBox(width: 8)],
               if (icon != null) ...[Icon(icon, size: 15, color: scheme.foreground), const SizedBox(width: 6)],
-              Text(label, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: on ? scheme.foreground : scheme.mutedForeground)),
+              Text(label, style: GoogleFonts.geist(fontSize: 13, fontWeight: FontWeight.w500, color: on ? scheme.foreground : scheme.mutedForeground)),
             ]),
           ),
         );
@@ -359,15 +359,15 @@ class _AddSheetState extends State<_AddSheet> {
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).padding.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('New bookmark', style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -.5, color: scheme.foreground)),
+          Text('New bookmark', style: GoogleFonts.geist(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -.5, color: scheme.foreground)),
           const SizedBox(height: 3),
-          Text('Saved to your library and synced everywhere.', style: GoogleFonts.inter(fontSize: 13, color: scheme.mutedForeground)),
+          Text('Saved to your library and synced everywhere.', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
           const SizedBox(height: 20),
           MbField(controller: _url, hint: 'Paste a link', icon: Icons.link_rounded, keyboardType: TextInputType.url, autofocus: widget.url.isEmpty),
           const SizedBox(height: 10),
           MbField(controller: _title, hint: 'Title (optional)', icon: Icons.title_rounded),
           const SizedBox(height: 20),
-          Text('COLLECTION', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: scheme.mutedForeground)),
+          Text('COLLECTION', style: GoogleFonts.geist(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: scheme.mutedForeground)),
           const SizedBox(height: 10),
           SizedBox(
             height: 38,
@@ -383,7 +383,7 @@ class _AddSheetState extends State<_AddSheet> {
             const SizedBox(height: 10),
             MbField(controller: _custom, hint: 'Collection name', icon: Icons.folder_outlined, autofocus: true),
           ],
-          if (_err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_err!, style: GoogleFonts.inter(color: scheme.destructive, fontSize: 13))),
+          if (_err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_err!, style: GoogleFonts.geist(color: scheme.destructive, fontSize: 13))),
           const SizedBox(height: 22),
           SizedBox(
             width: double.infinity,
@@ -399,7 +399,7 @@ class _AddSheetState extends State<_AddSheet> {
                 style: TextButton.styleFrom(foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
                 child: _busy
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text('Save bookmark', style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600)),
+                    : Text('Save bookmark', style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w600)),
               ),
             ),
           ),
