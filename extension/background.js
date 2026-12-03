@@ -19,9 +19,54 @@ async function armAlarm() {
   });
 }
 
+const INBOX = "Other bookmarks / Inbox";
+
 chrome.runtime.onInstalled.addListener(() => {
   armAlarm();
   syncNow("install");
+  const menu = (id, title, contexts) =>
+    chrome.contextMenus.create({ id, title, contexts });
+  chrome.contextMenus.removeAll(() => {
+    menu("save-link", "Save link to MarkBase", ["link"]);
+    menu("save-page", "Save page to MarkBase", ["page"]);
+    menu("save-selection", "Save selection as note", ["selection"]);
+  });
+});
+
+// Saves straight to the Inbox via the API (the server fills title and page text),
+// then pulls it into this browser. Badge shows the result without a popup.
+async function quickSave(kind, url, selection, pageTitle) {
+  const { endpoint, token } = await getConfig();
+  const flash = (text, color) => {
+    chrome.action.setBadgeBackgroundColor({ color });
+    chrome.action.setBadgeText({ text });
+    setTimeout(() => chrome.action.setBadgeText({ text: "" }), 2500);
+  };
+  if (!token) return flash("!", "#f43f5e");
+  const body =
+    kind === "note"
+      ? { title: (pageTitle || url).slice(0, 120), body: `${selection}\n\nSource: ${url}` }
+      : { url, folder_path: INBOX };
+  const res = await fetch(`${endpoint}/v1/${kind === "note" ? "notes" : "bookmarks"}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch(() => null);
+  if (!res || !res.ok) return flash("!", "#f43f5e");
+  flash("OK", "#8b5cf6");
+  if (kind !== "note") syncNow("manual");
+}
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === "save-selection")
+    return quickSave("note", info.pageUrl, info.selectionText, tab?.title);
+  quickSave("bookmark", info.linkUrl || info.pageUrl);
+});
+
+chrome.commands.onCommand.addListener(async (cmd) => {
+  if (cmd !== "save-page") return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.url) quickSave("bookmark", tab.url);
 });
 chrome.runtime.onStartup.addListener(() => {
   armAlarm();

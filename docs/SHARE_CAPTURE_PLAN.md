@@ -99,8 +99,8 @@ selection saves a note with the page URL as source. Keyboard command (`commands`
 | # | Deliverable | Effort |
 | - | --- | --- |
 | M1 | Canonicalize + enrich-on-add (reuses `POST /v1/bookmarks`, no new endpoint) + Inbox; Android silent save with undo. **Done in #1** | 1 day |
-| M2 | oEmbed unfurl: X **done**; Reddit/YouTube/Bluesky next | 1 day |
-| M3 | Extension context menu + hotkey; dashboard Inbox view | 1 day |
+| M2 | oEmbed unfurl: X and YouTube **done**; Bluesky/Reddit later | 1 day |
+| M3 | Extension context menu + hotkey, dashboard Inbox. **Done** | 1 day |
 | M4 | Queue-based enrichment, Workers AI tags and summary | 1-2 days |
 | M5 | Embeddings + semantic search (Vectorize, if free) | 2 days |
 

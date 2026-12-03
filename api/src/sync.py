@@ -505,22 +505,22 @@ class _Page(HTMLParser):
                 self.text.append(s)
 
 
-async def oembed_x(url):
-    """X/Twitter pages sit behind a login wall; the public oEmbed endpoint returns the post text."""
-    # shortcut: X only, add Reddit/YouTube/Bluesky oEmbed hosts when you share those often.
+YOUTUBE_HOSTS = ("youtube.com", "m.youtube.com", "youtu.be")
+
+
+async def oembed(endpoint, url):
+    """Login-walled or JS-rendered pages: the public oEmbed endpoint returns author, text and thumbnail."""
+    # shortcut: X and YouTube only, add Bluesky/Reddit when you share those often.
     resp = await js.fetch(
-        "https://publish.twitter.com/oembed?omit_script=1&url=" + js.encodeURIComponent(url),
+        endpoint + js.encodeURIComponent(url),
         to_js(
             {"signal": js.AbortSignal.timeout(6000)},
             dict_converter=js.Object.fromEntries,
         ),
     )
     if not resp.ok:
-        return "", ""
-    data = py(await resp.json())
-    text = htmllib.unescape(re.sub(r"<[^>]+>", " ", data.get("html", "")))
-    text = " ".join(text.split())
-    return data.get("author_name", ""), text
+        return {}
+    return py(await resp.json())
 
 
 async def enrich_one(db, row):
@@ -529,10 +529,22 @@ async def enrich_one(db, row):
     try:
         host = (urlparse(url).hostname or "").removeprefix("www.")
         if host in X_HOSTS:
-            author, text = await oembed_x(url)
+            data = await oembed(
+                "https://publish.twitter.com/oembed?omit_script=1&url=", url
+            )
+            text = " ".join(
+                htmllib.unescape(re.sub(r"<[^>]+>", " ", data.get("html", ""))).split()
+            )
+            author = data.get("author_name", "")
             if text:
                 title = f"{author}: {text}"[:120] if author else text[:120]
                 desc, content = text[:600], text
+        elif host in YOUTUBE_HOSTS:
+            data = await oembed("https://www.youtube.com/oembed?format=json&url=", url)
+            title = data.get("title", "")[:512]
+            image = data.get("thumbnail_url", "")
+            desc = f"{data.get('author_name', '')} on YouTube".strip()[:600]
+            content = f"{title}\n{data.get('author_name', '')}"
         elif urlparse(url).scheme in ("http", "https"):
             opts = to_js(
                 {

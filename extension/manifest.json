@@ -1,9 +1,22 @@
 {
   "manifest_version": 3,
   "name": "MarkBase Sync",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Two-way bookmark sync across browsers and your phone, with searchable page contents.",
-  "permissions": ["bookmarks", "alarms", "storage", "tabs", "scripting"],
+  "permissions": [
+    "bookmarks",
+    "alarms",
+    "storage",
+    "tabs",
+    "scripting",
+    "contextMenus"
+  ],
+  "commands": {
+    "save-page": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Save current page to MarkBase Inbox"
+    }
+  },
   "host_permissions": ["http://*/*", "https://*/*"],
   "background": {
     "service_worker": "background.js"

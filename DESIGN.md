@@ -111,11 +111,17 @@ Favicons via the API's `/v1/favicon` proxy, falling back to a hue-hashed letter 
 
 Mobile rules: bottom dock replaces the sidebar, sheets replace dialogs (24px top radius), pull-to-refresh replaces any sync button.
 
-## 9. Known drift to fix
+## 9. Known drift
 
-1. Flutter font is Inter, web is Geist.
-2. Flutter dark `bg` is `#09090B` but its doc comment says `#08080B`. Comment is stale.
-3. Web has no light theme, Flutter has one. Decide: drop it in Flutter or add it to web via `@theme` variables.
-4. `#0b0b0e` (panel) is hardcoded as an arbitrary Tailwind value in `Shell.tsx`. Promote to a `--color-panel` token.
-5. Accent in light mode is `#7C3AED`, in dark `#8B5CF6`. Intentional (contrast), keep, but document per theme.
-6. `web/src/components/ui/button.tsx` is lowercase while component files are PascalCase.
+Open:
+
+1. Flutter font is Inter, web is Geist. Switch once `google_fonts` is confirmed to ship Geist (or bundle the font files) and the app can be built and checked.
+2. Web has no light theme, Flutter has one. Decide: drop it in Flutter or add it to web via `@theme` variables.
+3. Accent differs by theme (`#7C3AED` light, `#8B5CF6` dark). Intentional for contrast; keep.
+4. `web/src/components/ui/button.tsx` is lowercase while other component files are PascalCase.
+
+Fixed: `panel` is now the `--color-panel` token (was a hardcoded hex in `Shell.tsx`); stale `#08080B` comment in `theme.dart`.
+
+## 10. Capture entry points
+
+Share (Android), context menu and `Alt+Shift+S` (extension) all save to the folder `Other bookmarks / Inbox`, shown as **Inbox** in the dashboard sidebar with the `Inbox` Lucide icon.
