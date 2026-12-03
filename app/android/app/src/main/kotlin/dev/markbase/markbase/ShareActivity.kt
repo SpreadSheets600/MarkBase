@@ -4,21 +4,20 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.widget.Toast
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Share target. Saves the shared link to the Inbox in the background and closes at once,
- * so sharing never opens the app. Reads the endpoint and token the Flutter app stored.
+ * Share target. Saves the shared link to the Inbox without opening the app. The request runs
+ * while this invisible activity is still on screen: a finished activity leaves the process
+ * without foreground priority and Android can block its network. Reads the endpoint and token
+ * the Flutter app stored.
  */
 class ShareActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val app = applicationContext
         val text = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
         val url = Regex("https?://\\S+").find(text)?.value
         val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -26,18 +25,17 @@ class ShareActivity : Activity() {
         val token = prefs.getString("flutter.token", null)
 
         when {
-            url == null -> toast(app, "No link to save")
-            endpoint.isNullOrBlank() || token.isNullOrBlank() -> toast(app, "Open MarkBase and sign in first")
+            url == null -> done("No link to save")
+            endpoint.isNullOrBlank() || token.isNullOrBlank() -> done("Open MarkBase and sign in first")
             else -> {
-                toast(app, "Saving to MarkBase")
-                Thread { save(app, endpoint, token, url, text.replace(url, "").trim()) }.start()
+                Toast.makeText(this, "Saving to MarkBase", Toast.LENGTH_SHORT).show()
+                Thread { done(save(endpoint, token, url, text.replace(url, "").trim())) }.start()
             }
         }
-        finish()
     }
 
-    private fun save(app: Context, endpoint: String, token: String, url: String, title: String) {
-        val message = try {
+    private fun save(endpoint: String, token: String, url: String, title: String): String {
+        return try {
             val conn = URL("$endpoint/v1/bookmarks").openConnection() as HttpURLConnection
             conn.requestMethod = "POST"
             conn.connectTimeout = 10_000
@@ -53,13 +51,15 @@ class ShareActivity : Activity() {
                 else -> "Could not save (${conn.responseCode})"
             }
         } catch (e: Exception) {
-            "Could not save, check your connection"
+            "Could not save: ${e.javaClass.simpleName}"
         }
-        toast(app, message)
     }
 
-    private fun toast(app: Context, message: String) {
-        Handler(Looper.getMainLooper()).post { Toast.makeText(app, message, Toast.LENGTH_LONG).show() }
+    private fun done(message: String) {
+        runOnUiThread {
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            finish()
+        }
     }
 
     private companion object {
