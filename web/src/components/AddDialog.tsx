@@ -4,6 +4,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
+import type { Bookmark } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const DEFAULT = "Bookmarks bar";
@@ -12,12 +13,15 @@ export function AddDialog({
   open,
   onOpenChange,
   folder = "",
+  bookmark,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   folder?: string;
+  /** When set, the dialog edits this bookmark instead of adding a new one. */
+  bookmark?: Bookmark;
 }) {
-  const { add, folders } = useStore();
+  const { add, edit, folders } = useStore();
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
   const [col, setCol] = useState(folder || DEFAULT);
@@ -29,17 +33,19 @@ export function AddDialog({
     DEFAULT,
     ...folders.map((f) => f.name).filter((n) => n !== DEFAULT),
   ];
+  if (!names.includes(col) && !creating) names.push(col);
 
   useEffect(() => {
-    if (open) {
-      setCol(folder || DEFAULT);
-      setCreating(false);
-      setCustom("");
-    }
-  }, [open, folder]);
+    if (!open) return;
+    setCol(bookmark?.folder_path || folder || DEFAULT);
+    setUrl(bookmark?.url ?? "");
+    setTitle(bookmark && bookmark.title !== bookmark.url ? bookmark.title : "");
+    setCreating(false);
+    setCustom("");
+  }, [open, folder, bookmark]);
 
   useEffect(() => {
-    if (!open || url) return;
+    if (!open || url || bookmark) return;
     navigator.clipboard
       ?.readText()
       .then((t) => {
@@ -59,8 +65,12 @@ export function AddDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        title="New bookmark"
-        description="Saved to your library and synced everywhere."
+        title={bookmark ? "Edit bookmark" : "New bookmark"}
+        description={
+          bookmark
+            ? "Changes sync to all your devices."
+            : "Saved to your library and synced everywhere."
+        }
       >
         <form
           className="space-y-3"
@@ -68,14 +78,21 @@ export function AddDialog({
             e.preventDefault();
             setBusy(true);
             try {
-              await add(
-                url.trim(),
-                title.trim(),
-                creating && custom.trim() ? custom.trim() : col,
-              );
+              const target = creating && custom.trim() ? custom.trim() : col;
+              if (bookmark) {
+                await edit(bookmark.id, {
+                  title: title.trim(),
+                  url: url.trim(),
+                  folder_path: target,
+                });
+              } else {
+                await add(url.trim(), title.trim(), target);
+              }
               setUrl("");
               setTitle("");
               onOpenChange(false);
+            } catch {
+              // the store already showed an error toast
             } finally {
               setBusy(false);
             }
@@ -103,14 +120,16 @@ export function AddDialog({
             />
           </div>
 
-          <p className="pt-2 text-[11px] font-medium text-subtle">
-            Collection
-          </p>
+          <p className="pt-2 text-[11px] font-medium text-subtle">Collection</p>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {names.map((n) => (
               <button
                 type="button"
                 key={n}
+                ref={(el) => {
+                  if (el && !creating && col === n)
+                    el.scrollIntoView({ block: "nearest", inline: "center" });
+                }}
                 onClick={() => {
                   setCol(n);
                   setCreating(false);
@@ -146,7 +165,7 @@ export function AddDialog({
             disabled={!valid || busy}
           >
             {busy ? <Loader2 className="animate-spin" /> : null}
-            {busy ? "Saving…" : "Save bookmark"}
+            {busy ? "Saving…" : bookmark ? "Save changes" : "Save bookmark"}
           </Button>
         </form>
       </DialogContent>

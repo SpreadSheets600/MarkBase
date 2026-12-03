@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FolderInput,
   Link2,
+  Pencil,
   MoreHorizontal,
   Trash2,
 } from "lucide-react";
@@ -14,6 +15,7 @@ import { folderShort, type Bookmark } from "@/lib/api";
 import { faviconOf, hostOf, cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { startDrag, useSelection } from "@/lib/select";
+import { AddDialog } from "./AddDialog";
 
 export function Thumb({ b, className }: { b: Bookmark; className?: string }) {
   const [bad, setBad] = useState(false);
@@ -48,73 +50,81 @@ const item =
 
 export function CardMenu({ b }: { b: Bookmark }) {
   const { folders, trash, move } = useStore();
+  const [editing, setEditing] = useState(false);
   return (
-    <M.Root>
-      <M.Trigger
-        aria-label="Bookmark actions"
-        className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-bg text-muted transition-colors hover:border-line-strong hover:text-fg data-[state=open]:text-fg"
-      >
-        <MoreHorizontal className="size-4" />
-      </M.Trigger>
-      <M.Portal>
-        <M.Content
-          align="end"
-          sideOffset={6}
-          className="z-50 min-w-[200px] rounded-xl border border-line-strong bg-surface p-1.5 shadow-2xl shadow-black/60"
+    <>
+      <M.Root modal={false}>
+        <M.Trigger
+          aria-label="Bookmark actions"
+          className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-bg text-muted transition-colors hover:border-line-strong hover:text-fg data-[state=open]:text-fg"
         >
-          <M.Item
-            className={item}
-            onSelect={() => window.open(b.url, "_blank", "noopener")}
+          <MoreHorizontal className="size-4" />
+        </M.Trigger>
+        <M.Portal>
+          <M.Content
+            align="end"
+            sideOffset={6}
+            className="z-50 min-w-[200px] rounded-xl border border-line-strong bg-surface p-1.5 shadow-2xl shadow-black/60"
           >
-            <ExternalLink className="size-4" />
-            Open in new tab
-          </M.Item>
-          <M.Item
-            className={item}
-            onSelect={() => {
-              navigator.clipboard?.writeText(b.url);
-              toast.success("Link copied");
-            }}
-          >
-            <Copy className="size-4" />
-            Copy link
-          </M.Item>
-          <M.Sub>
-            <M.SubTrigger className={item}>
-              <FolderInput className="size-4" />
-              Move to collection
-            </M.SubTrigger>
-            <M.Portal>
-              <M.SubContent
-                sideOffset={8}
-                className="z-50 max-h-72 min-w-[180px] overflow-y-auto rounded-xl border border-line-strong bg-surface p-1.5 shadow-2xl shadow-black/60"
-              >
-                {folders.map((f) => (
-                  <M.Item
-                    key={f.name}
-                    className={cn(
-                      item,
-                      f.name === b.folder_path && "opacity-40",
-                    )}
-                    onSelect={() => move([b.id], f.name)}
-                  >
-                    {f.short}
-                  </M.Item>
-                ))}
-              </M.SubContent>
-            </M.Portal>
-          </M.Sub>
-          <M.Separator className="my-1 h-px bg-line" />
-          <M.Item
-            className={cn(item, "data-[highlighted]:text-red-300")}
-            onSelect={() => trash([b.id])}
-          >
-            <Trash2 className="size-4" />
-            Move to trash
-          </M.Item>
-        </M.Content>
-      </M.Portal>
-    </M.Root>
+            <M.Item
+              className={item}
+              onSelect={() => window.open(b.url, "_blank", "noopener")}
+            >
+              <ExternalLink className="size-4" />
+              Open in new tab
+            </M.Item>
+            <M.Item className={item} onSelect={() => setEditing(true)}>
+              <Pencil className="size-4" />
+              Edit
+            </M.Item>
+            <M.Item
+              className={item}
+              onSelect={() => {
+                navigator.clipboard?.writeText(b.url);
+                toast.success("Link copied");
+              }}
+            >
+              <Copy className="size-4" />
+              Copy link
+            </M.Item>
+            <M.Sub>
+              <M.SubTrigger className={item}>
+                <FolderInput className="size-4" />
+                Move to collection
+              </M.SubTrigger>
+              <M.Portal>
+                <M.SubContent
+                  sideOffset={8}
+                  className="z-50 max-h-72 min-w-[180px] overflow-y-auto rounded-xl border border-line-strong bg-surface p-1.5 shadow-2xl shadow-black/60"
+                >
+                  {folders.map((f) => (
+                    <M.Item
+                      key={f.name}
+                      className={cn(
+                        item,
+                        f.name === b.folder_path && "opacity-40",
+                      )}
+                      onSelect={() => move([b.id], f.name)}
+                    >
+                      {f.short}
+                    </M.Item>
+                  ))}
+                </M.SubContent>
+              </M.Portal>
+            </M.Sub>
+            <M.Separator className="my-1 h-px bg-line" />
+            <M.Item
+              className={cn(item, "data-[highlighted]:text-red-300")}
+              onSelect={() => trash([b.id])}
+            >
+              <Trash2 className="size-4" />
+              Move to trash
+            </M.Item>
+          </M.Content>
+        </M.Portal>
+      </M.Root>
+      <AddDialog open={editing} onOpenChange={setEditing} bookmark={b} />
+    </>
   );
 }
 

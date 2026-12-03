@@ -158,6 +158,8 @@ class MarkBaseApi {
   Future<void> forgetPage(String url) => _req('DELETE', '/v1/pages?url=${Uri.encodeComponent(url)}');
   Future<void> addBookmark(String url, String title, String folder) =>
       _req('POST', '/v1/bookmarks', {'url': url, 'title': title, 'folder_path': folder});
+  Future<void> updateBookmark(String id, String url, String title, String folder) =>
+      _req('POST', '/v1/bookmarks/update', {'id': id, 'url': url, 'title': title, 'folder_path': folder});
   Future<void> trash(List<String> ids) => _req('POST', '/v1/bookmarks/trash', {'ids': ids});
   Future<List<Note>> notes() async =>
       ((await _req('GET', '/v1/notes'))['notes'] as List? ?? []).map((j) => Note.fromJson(j as Map<String, dynamic>)).toList();
