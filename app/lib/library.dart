@@ -75,6 +75,11 @@ class LibraryStore extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> edit(Bookmark b, String url, String title, String folder) async {
+    await _api.updateBookmark(b.id, url, title, folder);
+    await refresh();
+  }
+
   Future<List<Bookmark>> search(String q) => _api.search(q);
 
   void notifyListeners_() {

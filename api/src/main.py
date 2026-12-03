@@ -118,6 +118,8 @@ class Default(WorkerEntrypoint):
                 return reply(await sync.set_state(db, (await body()).get("ids"), 0))
             if path == "/v1/bookmarks/purge" and method == "POST":
                 return reply(await sync.purge(db, (await body()).get("ids")))
+            if path == "/v1/bookmarks/update" and method == "POST":
+                return reply(await sync.update_bookmark(db, await body()))
             if path == "/v1/bookmarks/move" and method == "POST":
                 data = await body()
                 return reply(

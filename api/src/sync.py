@@ -253,6 +253,62 @@ async def move(db, ids, folder):
     return {"ok": True}
 
 
+async def update_bookmark(db, data):
+    """Edit title, URL and collection. The id is a hash of folder + url, so changing
+    either re-keys the row: the old id becomes a moved tombstone (deleted = 3), as in move()."""
+    old_id = clip(data.get("id"), 64)
+    got = await rows(
+        db,
+        "SELECT title, url, folder_path, date_added, content, description, image, tags, enriched_at FROM bookmarks WHERE id = ? AND deleted = 0",
+        old_id,
+    )
+    if not got:
+        return {"error": "bookmark not found"}, 404
+    b = got[0]
+    url = clip(data.get("url", b["url"]), 2048).strip()
+    if not re.match(r"^https?://", url):
+        return {"error": "a valid http(s) url is required"}, 400
+    url = canonical(url)
+    folder = clip(data.get("folder_path", b["folder_path"]), 512)
+    title = clip(data.get("title", b["title"]), 512).strip() or url
+    new_id = key_of(folder, url)
+    url_changed = url != b["url"]
+    now = now_ms()
+    stmts = []
+    if new_id != old_id:
+        stmts.append(
+            db.prepare(
+                "UPDATE bookmarks SET deleted = 3, updated_at = ? WHERE id = ?"
+            ).bind(now, old_id)
+        )
+    # A new URL invalidates the page image and text; enrichment below refetches them.
+    keep = not url_changed
+    stmts.append(
+        db.prepare(
+            "INSERT INTO bookmarks (id, parent_id, title, url, folder_path, sort_index, date_added, synced_at, updated_at, deleted, content, description, image, tags, enriched_at) "
+            "VALUES (?, '', ?, ?, ?, 0, ?, ?, ?, 0, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(id) DO UPDATE SET title = excluded.title, deleted = 0, updated_at = excluded.updated_at"
+        ).bind(
+            new_id,
+            title,
+            url,
+            folder,
+            b["date_added"],
+            now,
+            now,
+            b["content"] if keep else "",
+            b["description"] if keep else "",
+            b["image"] if keep else "",
+            b["tags"],
+            b["enriched_at"] if keep else 0,
+        )
+    )
+    await run_batch(db, stmts)
+    if url_changed:
+        await enrich_one(db, {"id": new_id, "url": url, "title": title})
+    return {"ok": True, "id": new_id}, 200
+
+
 async def purge(db, ids):
     ids = [clip(i, 64) for i in (ids or [])][:500]
     await run_batch(

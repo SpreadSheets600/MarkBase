@@ -66,6 +66,11 @@ class BookmarkCard extends StatelessWidget {
             onTap: () { Navigator.pop(ctx); _open(); },
           ),
           ListTile(
+            leading: const Icon(Icons.edit_outlined),
+            title: const Text('Edit'),
+            onTap: () { Navigator.pop(ctx); showAddSheet(context, edit: bookmark); },
+          ),
+          ListTile(
             leading: const Icon(Icons.copy_rounded),
             title: const Text('Copy link'),
             onTap: () { Clipboard.setData(ClipboardData(text: bookmark.url)); Navigator.pop(ctx); },
@@ -251,20 +256,21 @@ class _MbFieldState extends State<MbField> {
 }
 
 /// "Save a link" sheet - used by the dock's + button and the Android share target.
-Future<void> showAddSheet(BuildContext context, {String url = '', String title = ''}) {
+Future<void> showAddSheet(BuildContext context, {String url = '', String title = '', Bookmark? edit}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: ShadTheme.of(context).colorScheme.card,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-    builder: (_) => _AddSheet(url: url, title: title),
+    builder: (_) => _AddSheet(url: edit?.url ?? url, title: edit == null || edit.title == edit.url ? title : edit.title, edit: edit),
   );
 }
 
 class _AddSheet extends StatefulWidget {
-  const _AddSheet({required this.url, required this.title});
+  const _AddSheet({required this.url, required this.title, this.edit});
   final String url, title;
+  final Bookmark? edit;
 
   @override
   State<_AddSheet> createState() => _AddSheetState();
@@ -274,14 +280,14 @@ class _AddSheetState extends State<_AddSheet> {
   late final _url = TextEditingController(text: widget.url);
   late final _title = TextEditingController(text: widget.title);
   final _custom = TextEditingController();
-  String _folder = 'Bookmarks bar';
+  late String _folder = widget.edit?.folder ?? 'Bookmarks bar';
   bool _creating = false, _busy = false;
   String? _err;
 
   @override
   void initState() {
     super.initState();
-    if (widget.url.isEmpty) {
+    if (widget.url.isEmpty && widget.edit == null) {
       // A copied link is the common case - offer it straight away.
       Clipboard.getData(Clipboard.kTextPlain).then((d) {
         final m = RegExp(r'^https?://\S+$').firstMatch((d?.text ?? '').trim());
@@ -307,7 +313,12 @@ class _AddSheetState extends State<_AddSheet> {
     final folder = _creating && _custom.text.trim().isNotEmpty ? _custom.text.trim() : _folder;
     setState(() { _busy = true; _err = null; });
     try {
-      await library.add(u, _title.text.trim(), folder);
+      final edit = widget.edit;
+      if (edit == null) {
+        await library.add(u, _title.text.trim(), folder);
+      } else {
+        await library.edit(edit, u, _title.text.trim(), folder);
+      }
       if (mounted) Navigator.pop(context);
     } on ApiException catch (e) {
       setState(() { _busy = false; _err = e.message; });
@@ -317,7 +328,7 @@ class _AddSheetState extends State<_AddSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = ShadTheme.of(context).colorScheme;
-    final folders = ['Bookmarks bar', ...library.folders.keys.where((f) => f != 'Bookmarks bar')];
+    final folders = {'Bookmarks bar', _folder, ...library.folders.keys}.toList();
 
     Widget chip(String label, bool on, VoidCallback tap, {Color? dot, IconData? icon}) => GestureDetector(
           onTap: tap,
@@ -341,11 +352,11 @@ class _AddSheetState extends State<_AddSheet> {
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).padding.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('New bookmark', style: GoogleFonts.geist(fontSize: 22, fontWeight: FontWeight.w500, letterSpacing: -.5, color: scheme.foreground)),
+          Text(widget.edit == null ? 'New bookmark' : 'Edit bookmark', style: GoogleFonts.geist(fontSize: 22, fontWeight: FontWeight.w500, letterSpacing: -.5, color: scheme.foreground)),
           const SizedBox(height: 3),
           Text('Saved to your library and synced everywhere.', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
           const SizedBox(height: 20),
-          MbField(controller: _url, hint: 'Paste a link', icon: Icons.link_rounded, keyboardType: TextInputType.url, autofocus: widget.url.isEmpty),
+          MbField(controller: _url, hint: 'Paste a link', icon: Icons.link_rounded, keyboardType: TextInputType.url, autofocus: widget.url.isEmpty && widget.edit == null),
           const SizedBox(height: 10),
           MbField(controller: _title, hint: 'Title (optional)', icon: Icons.title_rounded),
           const SizedBox(height: 20),
@@ -374,7 +385,7 @@ class _AddSheetState extends State<_AddSheet> {
               onPressed: _busy ? null : _save,
               child: _busy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text('Save bookmark', style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w500)),
+                  : Text(widget.edit == null ? 'Save bookmark' : 'Save changes', style: GoogleFonts.geist(fontSize: 15, fontWeight: FontWeight.w500)),
             ),
           ),
         ]),

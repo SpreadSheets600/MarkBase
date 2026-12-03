@@ -79,6 +79,10 @@ export const api = {
       method: "POST",
       json: { url, title, folder_path },
     }),
+  update: (
+    id: string,
+    patch: { title: string; url: string; folder_path: string },
+  ) => call("/v1/bookmarks/update", { method: "POST", json: { id, ...patch } }),
   toTrash: (ids: string[]) =>
     call("/v1/bookmarks/trash", { method: "POST", json: { ids } }),
   restore: (ids: string[]) =>
