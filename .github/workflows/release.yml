@@ -67,6 +67,7 @@ jobs:
         with:
           files: |
             dist/*.zip
+            dist/*.xpi
             dist/*.apk
             app/build/app/outputs/flutter-apk/*.apk
           generate_release_notes: true

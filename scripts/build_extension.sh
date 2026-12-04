@@ -49,6 +49,23 @@ except Exception:
                 z.write(p, os.path.relpath(p, "extension"))
 EOF
 
+# Firefox has no MV3 service workers: same code, manifest swapped to an event page.
+FF_OUT="dist/markbase-extension-firefox-v${VERSION}.xpi"
+FF_DIR=$(mktemp -d)
+trap 'rm -rf "$FF_DIR"' EXIT
+cp -r extension/. "$FF_DIR"
+python3 - "$FF_DIR/manifest.json" <<'EOF2'
+import json, sys
+p = sys.argv[1]
+m = json.load(open(p))
+m["background"] = {"scripts": ["background.js"]}
+m["browser_specific_settings"] = {"gecko": {"id": "sync@markbase.dev", "strict_min_version": "128.0"}}
+json.dump(m, open(p, "w"), indent=2)
+EOF2
+rm -f dist/markbase-extension-firefox-v*.xpi
+(cd "$FF_DIR" && python3 -m zipfile -c "$OLDPWD/$FF_OUT" .)
+
 SIZE=$(du -h "$OUT" | cut -f1)
 echo "✅ Packed: $OUT ($SIZE) - upload as-is to the Chrome Web Store or load extension/ unpacked."
+echo "🦊 Firefox: $FF_OUT - load via about:debugging > Load Temporary Add-on (unsigned until submitted to AMO)."
 echo "📦 Extension build complete → $(pwd)/$OUT"

@@ -16,7 +16,7 @@ MarkBase is structured as four unified surfaces that stay in continuous two-way 
 | Component             | Technology                                                                      | Directory                  |
 | --------------------- | ------------------------------------------------------------------------------- | -------------------------- |
 | **API & Database**    | Cloudflare Python Worker + D1 SQLite                                            | [`api/`](api/)             |
-| **Browser Extension** | Chrome/Brave/Edge MV3 · Instant Two-Way Sync · Smart History · Vector Icons     | [`extension/`](extension/) |
+| **Browser Extension** | Chrome/Brave/Edge/Firefox MV3 · Instant Two-Way Sync · Smart History · Vector Icons     | [`extension/`](extension/) |
 | **Web Dashboard**     | React 19 + TypeScript + Tailwind CSS + Lucide Icons + Command Palette (`Cmd+K`) | [`web/`](web/)             |
 | **Mobile & Desktop**  | Flutter (Android, Linux, macOS, Windows, iOS, Web)                              | [`app/`](app/)             |
 
@@ -116,6 +116,8 @@ bash scripts/build_extension.sh
 2. Enable **Developer mode** in the top right.
 3. Click **Load unpacked** and select the [`extension/`](extension/) directory.
 4. Open the extension popup and click "Sign in with Google" to connect.
+
+**Firefox:** the build also writes `dist/markbase-extension-firefox-v*.xpi`. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick that file. A permanent install needs it signed through addons.mozilla.org.
 
 ### 3. Web Dashboard Build
 
