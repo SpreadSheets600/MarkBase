@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -26,7 +27,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.initState();
     library.addListener(_changed);
     library.folder.addListener(_changed);
+    library.compact.addListener(_changed);
     _q.addListener(_onQuery);
+    library.loadPrefs();
     library.refresh();
   }
 
@@ -34,6 +37,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void dispose() {
     library.removeListener(_changed);
     library.folder.removeListener(_changed);
+    library.compact.removeListener(_changed);
     _debounce?.cancel();
     _q.dispose();
     super.dispose();
@@ -128,6 +132,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     on: folder == inboxFolder,
                     onTap: () => library.folder.value = inboxFolder,
                   ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: library.compact.value ? 'Show cards' : 'Show compact list',
+                    icon: Icon(library.compact.value ? Icons.grid_view_rounded : Icons.view_list_rounded, color: scheme.mutedForeground),
+                    onPressed: () => library.setCompact(!library.compact.value),
+                  ),
                 ]),
                 if (folder.isNotEmpty && folder != inboxFolder) ...[
                   const SizedBox(height: 12),
@@ -205,7 +215,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             final b = list[i];
             return Dismissible(
               key: ValueKey(b.id),
-              direction: DismissDirection.endToStart,
+              direction: library.selecting ? DismissDirection.none : DismissDirection.endToStart,
               background: Container(
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.only(right: 24),
@@ -213,6 +223,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 child: Icon(Icons.delete_outline_rounded, color: scheme.destructive),
               ),
               onDismissed: (_) async {
+                HapticFeedback.lightImpact();
                 await library.trash(b);
                 if (!mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(

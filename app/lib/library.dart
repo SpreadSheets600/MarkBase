@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 
@@ -13,6 +14,47 @@ class LibraryStore extends ChangeNotifier {
 
   /// Folder selected from the Collections tab ('' = all).
   final ValueNotifier<String> folder = ValueNotifier('');
+
+  /// Compact rows instead of large cards, remembered between launches.
+  final ValueNotifier<bool> compact = ValueNotifier(false);
+
+  /// Ids picked with a long-press; non-empty means the library is in selection mode.
+  final Set<String> selected = {};
+  bool get selecting => selected.isNotEmpty;
+
+  Future<void> loadPrefs() async {
+    compact.value = (await SharedPreferences.getInstance()).getBool('compact') ?? false;
+  }
+
+  Future<void> setCompact(bool value) async {
+    compact.value = value;
+    await (await SharedPreferences.getInstance()).setBool('compact', value);
+  }
+
+  void toggleSelected(String id) {
+    if (!selected.remove(id)) selected.add(id);
+    notifyListeners();
+  }
+
+  void clearSelection() {
+    selected.clear();
+    notifyListeners();
+  }
+
+  Future<void> trashSelected() async {
+    final ids = selected.toList();
+    selected.clear();
+    bookmarks = bookmarks.where((b) => !ids.contains(b.id)).toList();
+    notifyListeners();
+    await _api.trash(ids);
+  }
+
+  Future<void> moveSelected(String folder) async {
+    final ids = selected.toList();
+    selected.clear();
+    await _api.move(ids, folder);
+    await refresh();
+  }
 
   Map<String, int> get folders {
     final m = <String, int>{};
