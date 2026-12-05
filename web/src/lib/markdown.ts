@@ -12,7 +12,12 @@ export function mdToHtml(src: string): string {
     esc(t)
       .replace(/`([^`]+)`/g, "<code>$1</code>")
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(
+        /!\[([^\]]*)\]\((\/v1\/files\/[0-9a-f]{32})\)/g,
+        '<img src="$2" alt="$1" loading="lazy" />',
+      )
       .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+      .replace(/\[\[([^\]]+)\]\]/g, '<a href="#" data-note="$1">$1</a>')
       .replace(
         /\[([^\]]+)\]\((https?:[^)\s]+)[^)]*\)/g,
         '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>',

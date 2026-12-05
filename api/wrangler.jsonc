@@ -16,6 +16,9 @@
       "database_id": "42b2a3fa-75dc-4dc4-976c-8227ff3eec67"
     }
   ],
+  "kv_namespaces": [
+    { "binding": "FILES", "id": "3844b8965d3341458b974f056077e6cb" }
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

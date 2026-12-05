@@ -121,6 +121,18 @@ export const api = {
     call<{ bookmarks: Bookmark[]; notes: Note[]; pages: Page[] }>(
       "/v1/search?q=" + encodeURIComponent(q),
     ),
+  upload: async (file: File) => {
+    const res = await fetch("/v1/files", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${getToken()}`,
+        "content-type": file.type,
+      },
+      body: file,
+    });
+    if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+    return (await res.json()) as { id: string; url: string };
+  },
   enrich: () =>
     call<{ done: number; remaining: number }>("/v1/enrich", {
       method: "POST",

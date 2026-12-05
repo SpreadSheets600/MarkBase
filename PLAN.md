@@ -72,7 +72,7 @@ Status: yes, no, n/a. Update in the same PR as the feature.
 | Command palette / search | yes | yes | partial | no |
 | Move between collections | yes | yes (drag) | n/a | no |
 | Cross-device history search | yes | yes | no | partial |
-| Snippets, images, files | no | no | no | no |
+| Snippets, images, files | yes | yes | partial | no |
 | Offline cache and queue | n/a | n/a | n/a | partial |
 | Today / resurfacing | no | no | no | no |
 

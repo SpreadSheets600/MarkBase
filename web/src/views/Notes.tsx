@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, FileText, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { api, type Note } from "@/lib/api";
 import { useStore } from "@/lib/store";
+import { mdToHtml } from "@/lib/markdown";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Empty, PageHeader } from "./Header";
@@ -130,6 +132,21 @@ export function Notes() {
                 placeholder="Start writing…"
                 className="min-h-[50vh] w-full resize-none bg-transparent font-mono text-[13.5px] leading-relaxed outline-none placeholder:text-subtle"
               />
+              {/!\[|\[\[/.test(draft.body) && (
+                <div
+                  className="reader mt-3 border-t border-line pt-3 text-[13.5px] leading-relaxed"
+                  onClick={(e) => {
+                    const title = (e.target as HTMLElement).dataset.note;
+                    if (!title) return;
+                    e.preventDefault();
+                    const hit = notes.find(
+                      (n) => n.title.toLowerCase() === title.toLowerCase(),
+                    );
+                    hit ? setSel(hit.id) : toast(`No note called "${title}"`);
+                  }}
+                  dangerouslySetInnerHTML={{ __html: mdToHtml(draft.body) }}
+                />
+              )}
             </div>
           ) : (
             <div className="hidden place-items-center rounded-2xl border border-dashed border-line-strong text-sm text-subtle md:grid">
