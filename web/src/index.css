@@ -29,7 +29,7 @@ body {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
 }
-:focus-visible {
+:focus-visible:not([cmdk-input]) {
   outline: 2px solid var(--color-accent-soft);
   outline-offset: 2px;
 }
