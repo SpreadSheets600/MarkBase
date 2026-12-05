@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_save_short">Save link</string>
+    <string name="shortcut_save_long">Save copied link</string>
+    <string name="tile_label">Save link</string>
+</resources>

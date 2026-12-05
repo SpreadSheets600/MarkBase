@@ -14,4 +14,28 @@
   --color-on-accent: #1c1405;
   --color-danger: #e5484d;
   --color-success: #4cc38a;
+  --radius-control: 12px;
+  --radius-card: 18px;
+  --spacing-page: 16px;
+  --spacing-gap: 12px;
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 300ms;
+}
+
+:root[data-theme="light"] {
+  --color-panel: #f4f4f5;
+  --color-bg: #fafafa;
+  --color-surface: #ffffff;
+  --color-elevated: #f4f4f5;
+  --color-line: #17171714;
+  --color-line-strong: #17171724;
+  --color-fg: #171717;
+  --color-muted: #525252;
+  --color-subtle: #737373;
+  --color-accent: #b7791f;
+  --color-accent-soft: #9a6414;
+  --color-on-accent: #ffffff;
+  --color-danger: #dc2626;
+  --color-success: #16a34a;
 }

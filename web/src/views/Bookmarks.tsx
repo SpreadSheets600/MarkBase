@@ -86,7 +86,7 @@ export function Bookmarks({
           body="Bookmarks you save in any browser or on your phone appear here."
         />
       ) : prefs.layout === "grid" ? (
-        <div className={`grid gap-3 ${GRID[prefs.cols]}`}>
+        <div className={`grid gap-[var(--gap-cards)] ${GRID[prefs.cols]}`}>
           {list.map((b, i) => (
             <div key={b.id}>
               <BookmarkCard b={b} order={order} />

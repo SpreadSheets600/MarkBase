@@ -66,3 +66,19 @@ class MarkBaseColors {
     success: Color(0xFF16a34a),
   );
 }
+
+class MarkBaseRadius {
+  static const double control = 12;
+  static const double card = 18;
+}
+
+class MarkBaseSpace {
+  static const double page = 16;
+  static const double gap = 12;
+}
+
+class MarkBaseMotion {
+  static const fast = Duration(milliseconds: 120);
+  static const base = Duration(milliseconds: 180);
+  static const slow = Duration(milliseconds: 300);
+}

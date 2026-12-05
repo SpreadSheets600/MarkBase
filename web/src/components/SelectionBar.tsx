@@ -107,7 +107,7 @@ export function SelectionBar() {
               <button
                 key={f.name}
                 onClick={() => go(f.name)}
-                className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm text-muted transition-colors hover:bg-white/[0.06] hover:text-fg"
+                className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg"
               >
                 <FolderIcon name={f.name} className="h-4 w-5 shrink-0" />
                 <span className="truncate">{f.short}</span>
@@ -119,7 +119,7 @@ export function SelectionBar() {
             {q.trim() && !exact && (
               <button
                 onClick={() => go(q.trim())}
-                className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm text-fg transition-colors hover:bg-white/[0.06]"
+                className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm text-fg transition-colors hover:bg-fg/[0.06]"
               >
                 <Plus className="size-4 text-accent-soft" />
                 Create “{q.trim()}”

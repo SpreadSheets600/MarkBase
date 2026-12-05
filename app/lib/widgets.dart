@@ -50,31 +50,6 @@ class BookmarkCard extends StatelessWidget {
 
   Future<void> _open() => launchUrl(Uri.parse(bookmark.url), mode: LaunchMode.externalApplication);
 
-  void _move(BuildContext context) {
-    final scheme = ShadTheme.of(context).colorScheme;
-    final names = library.folders.keys.toList();
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: scheme.card,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .6),
-          child: ListView(shrinkWrap: true, children: [
-            for (final n in names)
-              ListTile(
-                leading: const Icon(Icons.folder_outlined),
-                title: Text(shortFolder(n)),
-                selected: n == bookmark.folder,
-                onTap: () { Navigator.pop(ctx); library.move(bookmark, n); },
-              ),
-          ]),
-        ),
-      ),
-    );
-  }
-
   void _menu(BuildContext context) {
     final scheme = ShadTheme.of(context).colorScheme;
     showModalBottomSheet<void>(
@@ -98,7 +73,7 @@ class BookmarkCard extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.drive_file_move_outlined),
             title: const Text('Move to…'),
-            onTap: () { Navigator.pop(ctx); _move(context); },
+            onTap: () { Navigator.pop(ctx); showMoveSheet(context, (folder) => library.move(bookmark, folder), current: bookmark.folder); },
           ),
           ListTile(
             leading: const Icon(Icons.copy_rounded),
@@ -120,44 +95,113 @@ class BookmarkCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = ShadTheme.of(context).colorScheme;
     final b = bookmark;
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: scheme.border),
-      ),
-      padding: const EdgeInsets.all(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: _open,
-        onLongPress: () => _menu(context),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          AspectRatio(aspectRatio: 16 / 10, child: Thumb(b)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 10, 2, 4),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(b.title.isNotEmpty ? b.title : b.host,
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.geist(fontSize: 14.5, fontWeight: FontWeight.w500, color: scheme.foreground)),
-                  const SizedBox(height: 2),
-                  Text(
-                    b.snippet.isNotEmpty ? b.snippet : (b.folder.isEmpty ? b.host : '${b.host}  ·  ${shortFolder(b.folder)}'),
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.geist(fontSize: 11.5, color: scheme.mutedForeground),
-                  ),
-                ]),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.more_horiz_rounded, color: scheme.mutedForeground),
-                onPressed: () => _menu(context),
-              ),
-            ]),
+    return ListenableBuilder(
+      listenable: Listenable.merge([library, library.compact]),
+      builder: (context, _) {
+        final picked = library.selected.contains(b.id);
+        final subtitle = b.snippet.isNotEmpty ? b.snippet : (b.folder.isEmpty ? b.host : '${b.host}  ·  ${shortFolder(b.folder)}');
+        final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(b.title.isNotEmpty ? b.title : b.host,
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.geist(fontSize: 14.5, fontWeight: FontWeight.w500, color: scheme.foreground)),
+          const SizedBox(height: 2),
+          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.geist(fontSize: 11.5, color: scheme.mutedForeground)),
+        ]);
+        final more = IconButton(
+          visualDensity: VisualDensity.compact,
+          icon: Icon(Icons.more_horiz_rounded, color: scheme.mutedForeground),
+          onPressed: () => _menu(context),
+        );
+        final body = library.compact.value
+            ? Row(children: [
+                SizedBox(width: 64, height: 64, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Thumb(b))),
+                const SizedBox(width: 12),
+                Expanded(child: text),
+                more,
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                AspectRatio(aspectRatio: 16 / 10, child: Thumb(b)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 10, 2, 4),
+                  child: Row(children: [Expanded(child: text), more]),
+                ),
+              ]);
+        return Container(
+          decoration: BoxDecoration(
+            color: scheme.card,
+            borderRadius: BorderRadius.circular(MarkBaseRadius.card),
+            border: Border.all(color: picked ? scheme.primary : scheme.border, width: picked ? 2 : 1),
           ),
+          padding: const EdgeInsets.all(8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: library.selecting ? () => library.toggleSelected(b.id) : _open,
+            onLongPress: () {
+              HapticFeedback.mediumImpact();
+              library.toggleSelected(b.id);
+            },
+            child: body,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Pick a collection, then call [onPick] with its full path.
+void showMoveSheet(BuildContext context, Future<void> Function(String folder) onPick, {String current = ''}) {
+  final scheme = ShadTheme.of(context).colorScheme;
+  final names = library.folders.keys.toList();
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: scheme.card,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (ctx) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .6),
+        child: ListView(shrinkWrap: true, children: [
+          for (final n in names)
+            ListTile(
+              leading: const Icon(Icons.folder_outlined),
+              title: Text(shortFolder(n)),
+              selected: n == current,
+              onTap: () { Navigator.pop(ctx); onPick(n); },
+            ),
         ]),
       ),
+    ),
+  );
+}
+
+/// Replaces the dock while bookmarks are selected.
+class SelectionBar extends StatelessWidget {
+  const SelectionBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = ShadTheme.of(context).colorScheme;
+    final c = MarkBaseTheme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(40), border: Border.all(color: c.lineStrong)),
+      child: Row(children: [
+        IconButton(tooltip: 'Cancel', icon: const Icon(Icons.close_rounded), onPressed: library.clearSelection),
+        Expanded(child: Text('${library.selected.length} selected', style: GoogleFonts.geist(fontSize: 14, color: scheme.foreground))),
+        IconButton(
+          tooltip: 'Move',
+          icon: const Icon(Icons.drive_file_move_outlined),
+          onPressed: () => showMoveSheet(context, library.moveSelected),
+        ),
+        IconButton(
+          tooltip: 'Move to trash',
+          icon: Icon(Icons.delete_outline_rounded, color: scheme.destructive),
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            library.trashSelected();
+          },
+        ),
+      ]),
     );
   }
 }

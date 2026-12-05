@@ -29,6 +29,23 @@ jobs:
       - name: Run API tests
         run: pytest api/tests -q
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install worker tooling
+        working-directory: api
+        run: npm ci
+
+      - name: Worker smoke test
+        run: ./scripts/smoke.sh
+
+      - name: Design tokens are up to date
+        run: |
+          node scripts/tokens.mjs
+          git diff --exit-code web/src/tokens.css app/lib/tokens.dart
+
   # ── 2. Web Dashboard ───────────────────────────────────────────────────
   web:
     name: Web Dashboard (React + Vite)
@@ -118,6 +135,10 @@ jobs:
       - name: Run widget tests
         working-directory: app
         run: flutter test
+
+      - name: Build Android debug APK
+        working-directory: app
+        run: flutter build apk --debug
 
       - name: Build Flutter Web
         working-directory: app

@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api.dart';
 import '../library.dart';
 import '../theme_controller.dart';
+import '../tokens.dart';
 import 'trash_screen.dart';
 
 /// Account + appearance. Sign-in is Google only - no tokens or URLs to type on the phone.
@@ -112,7 +113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       return GestureDetector(
                         onTap: () => themeController.select(mode),
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
+                          duration: MarkBaseMotion.fast,
                           height: 42,
                           decoration: BoxDecoration(
                             color: on ? scheme.accent : Colors.transparent,

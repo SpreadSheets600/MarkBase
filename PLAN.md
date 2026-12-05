@@ -67,8 +67,8 @@ Status: yes, no, n/a. Update in the same PR as the feature.
 | Notes | yes | yes | yes | yes |
 | History list | yes | yes | yes | yes |
 | Trash and restore | yes | yes | n/a | yes |
-| Multi-select and bulk actions | n/a | yes | n/a | no |
-| Grid/list toggle | n/a | yes | n/a | no |
+| Multi-select and bulk actions | n/a | yes | n/a | yes |
+| Grid/list toggle | n/a | yes | n/a | yes |
 | Command palette / search | yes | yes | partial | no |
 | Move between collections | yes | yes (drag) | n/a | yes (Move to…) |
 | Cross-device history search | yes | yes | no | partial |

@@ -104,6 +104,15 @@ class _ShellState extends State<Shell> {
             ),
           ),
         ),
+        ListenableBuilder(
+          listenable: library,
+          builder: (context, _) => library.selecting
+              ? Positioned(
+                  left: 12, right: 12, bottom: 14 + MediaQuery.of(context).padding.bottom,
+                  child: const SelectionBar(),
+                )
+              : const SizedBox.shrink(),
+        ),
       ]),
     );
   }

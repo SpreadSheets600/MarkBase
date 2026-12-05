@@ -27,7 +27,7 @@ export function DialogContent({
         <div className="mt-5">{children}</div>
         <D.Close
           aria-label="Close"
-          className="absolute right-4 top-4 rounded-md p-1 text-subtle hover:bg-white/5 hover:text-fg"
+          className="absolute right-4 top-4 rounded-md p-1 text-subtle hover:bg-fg/5 hover:text-fg"
         >
           <X className="size-4" />
         </D.Close>
