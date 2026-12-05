@@ -5,15 +5,17 @@ import json
 import re
 import time
 import uuid
-from datetime import datetime, timezone, UTC
+from collections import Counter
+from datetime import UTC, datetime
 from html.parser import HTMLParser
 from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
 
 import js
 from pyodide.ffi import to_js
 
-LIST_COLS = "id, title, url, folder_path, sort_index, date_added, updated_at, description, image, tags, deleted"
+LIST_COLS = "id, title, url, folder_path, sort_index, date_added, updated_at, description, image, tags, read_at, deleted"
 MAX_CONTENT = 60_000
+INBOX = "Other bookmarks / Inbox"
 MAX_CHANGES = 5000
 DEVICES_SQL = "(SELECT group_concat(DISTINCT v.device) FROM visits v WHERE v.url = p.url AND v.device != '')"
 
@@ -309,6 +311,75 @@ async def update_bookmark(db, data):
     if url_changed:
         await enrich_one(db, {"id": new_id, "url": url, "title": title})
     return {"ok": True, "id": new_id}, 200
+
+
+async def set_read(db, ids, read):
+    ids = [clip(i, 64) for i in (ids or [])][:500]
+    stamp = now_ms() if read else 0
+    await run_batch(
+        db,
+        [
+            db.prepare("UPDATE bookmarks SET read_at = ? WHERE id = ?").bind(stamp, i)
+            for i in ids
+        ],
+    )
+    return {"ok": True, "count": len(ids)}
+
+
+async def today(db):
+    now = now_ms()
+    week = now - 7 * DAY_MS
+    words = "((length(content) - length(replace(content, ' ', '')) + 1) / 200 + 1)"
+    queue = await rows(
+        db,
+        f"SELECT {LIST_COLS}, {words} AS minutes FROM bookmarks "
+        "WHERE deleted = 0 AND read_at = 0 AND folder_path = ? ORDER BY date_added DESC LIMIT 20",
+        INBOX,
+    )
+    resurface = await rows(
+        db,
+        f"SELECT {LIST_COLS} FROM bookmarks WHERE deleted = 0 AND read_at = 0 "
+        "AND folder_path != ? AND date_added > 0 AND date_added < ? ORDER BY random() LIMIT 6",
+        INBOX,
+        now - 30 * DAY_MS,
+    )
+    recent = await rows(
+        db,
+        f"SELECT p.url, p.title, p.description, p.image, p.dwell_sec, p.visited_at, {DEVICES_SQL} AS devices "
+        "FROM pages p ORDER BY p.visited_at DESC LIMIT 8",
+    )
+    split_devices(recent)
+    by_device = await rows(
+        db,
+        "SELECT device, COUNT(*) AS visits, SUM(dwell_sec) AS dwell_sec FROM visits "
+        "WHERE visited_at > ? GROUP BY device ORDER BY visits DESC",
+        week,
+    )
+    urls = await rows(
+        db,
+        "SELECT url FROM visits WHERE visited_at > ? ORDER BY visited_at DESC LIMIT 3000",
+        week,
+    )
+    hosts = Counter(
+        (urlparse(u["url"]).hostname or "").removeprefix("www.") for u in urls
+    )
+    duplicates = await rows(
+        db,
+        "SELECT url, COUNT(*) AS copies FROM bookmarks WHERE deleted = 0 AND url != '' "
+        "GROUP BY url HAVING copies > 1 ORDER BY copies DESC LIMIT 20",
+    )
+    return {
+        "ok": True,
+        "queue": queue,
+        "resurface": resurface,
+        "recent": recent,
+        "week": {
+            "visits": sum(d["visits"] for d in by_device),
+            "by_device": by_device,
+            "top_hosts": [{"host": h, "visits": n} for h, n in hosts.most_common(5)],
+        },
+        "duplicates": duplicates,
+    }
 
 
 async def purge(db, ids):

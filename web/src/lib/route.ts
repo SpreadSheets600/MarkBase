@@ -4,6 +4,7 @@ export type Route =
   | { k: "all" }
   | { k: "collections" }
   | { k: "folder"; name: string }
+  | { k: "today" }
   | { k: "notes" }
   | { k: "history" }
   | { k: "trash" }
@@ -15,6 +16,7 @@ export function parse(hash: string): Route {
   if (k === "folder" && arg) return { k: "folder", name: arg };
   if (
     k === "collections" ||
+    k === "today" ||
     k === "notes" ||
     k === "history" ||
     k === "trash" ||
