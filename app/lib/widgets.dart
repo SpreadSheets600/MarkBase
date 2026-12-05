@@ -50,6 +50,31 @@ class BookmarkCard extends StatelessWidget {
 
   Future<void> _open() => launchUrl(Uri.parse(bookmark.url), mode: LaunchMode.externalApplication);
 
+  void _move(BuildContext context) {
+    final scheme = ShadTheme.of(context).colorScheme;
+    final names = library.folders.keys.toList();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: scheme.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .6),
+          child: ListView(shrinkWrap: true, children: [
+            for (final n in names)
+              ListTile(
+                leading: const Icon(Icons.folder_outlined),
+                title: Text(shortFolder(n)),
+                selected: n == bookmark.folder,
+                onTap: () { Navigator.pop(ctx); library.move(bookmark, n); },
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   void _menu(BuildContext context) {
     final scheme = ShadTheme.of(context).colorScheme;
     showModalBottomSheet<void>(
@@ -69,6 +94,11 @@ class BookmarkCard extends StatelessWidget {
             leading: const Icon(Icons.edit_outlined),
             title: const Text('Edit'),
             onTap: () { Navigator.pop(ctx); showAddSheet(context, edit: bookmark); },
+          ),
+          ListTile(
+            leading: const Icon(Icons.drive_file_move_outlined),
+            title: const Text('Move to…'),
+            onTap: () { Navigator.pop(ctx); _move(context); },
           ),
           ListTile(
             leading: const Icon(Icons.copy_rounded),

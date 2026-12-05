@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api.dart';
 import '../library.dart';
 import '../theme_controller.dart';
+import 'trash_screen.dart';
 
 /// Account + appearance. Sign-in is Google only - no tokens or URLs to type on the phone.
 class SettingsScreen extends StatefulWidget {
@@ -130,9 +131,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
           ])),
+          section('Library'),
+          card(Row(children: [
+            Expanded(child: Text('Deleted bookmarks stay in the trash until you remove them for good.',
+                style: GoogleFonts.geist(fontSize: 12.5, height: 1.55, color: scheme.mutedForeground))),
+            const SizedBox(width: 12),
+            ShadButton.outline(
+              size: ShadButtonSize.sm,
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TrashScreen())),
+              child: const Text('Open trash'),
+            ),
+          ])),
           section('About'),
           card(Text(
-            'Bookmarks sync when your browser opens and every 15 minutes. Pages you read in the extension are kept for 60 days and searchable by content.',
+            'Bookmarks sync when your browser opens and every 15 minutes. Pages you read in the extension are searchable by content, from every device.',
             style: GoogleFonts.geist(fontSize: 12.5, height: 1.55, color: scheme.mutedForeground),
           )),
         ],

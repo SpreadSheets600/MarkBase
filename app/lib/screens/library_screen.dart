@@ -201,7 +201,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
         sliver: SliverList.separated(
           itemCount: list.length,
           separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (_, i) => BookmarkCard(key: ValueKey(list[i].id), bookmark: list[i]),
+          itemBuilder: (_, i) {
+            final b = list[i];
+            return Dismissible(
+              key: ValueKey(b.id),
+              direction: DismissDirection.endToStart,
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 24),
+                decoration: BoxDecoration(color: scheme.destructive.withValues(alpha: .2), borderRadius: BorderRadius.circular(18)),
+                child: Icon(Icons.delete_outline_rounded, color: scheme.destructive),
+              ),
+              onDismissed: (_) async {
+                await library.trash(b);
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: const Text('Moved to trash'),
+                  action: SnackBarAction(label: 'Undo', onPressed: () => library.restore(b)),
+                ));
+              },
+              child: BookmarkCard(bookmark: b),
+            );
+          },
         ),
       ),
     ];
