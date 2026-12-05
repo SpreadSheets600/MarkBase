@@ -46,7 +46,7 @@ export function Thumb({ b, className }: { b: Bookmark; className?: string }) {
 }
 
 const item =
-  "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-muted outline-none data-[highlighted]:bg-white/[0.07] data-[highlighted]:text-fg";
+  "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-muted outline-none data-[highlighted]:bg-fg/[0.07] data-[highlighted]:text-fg";
 
 export function CardMenu({ b }: { b: Bookmark }) {
   const { folders, trash, move } = useStore();
@@ -170,6 +170,8 @@ export function BookmarkCard({ b, order }: { b: Bookmark; order: string[] }) {
   };
   return (
     <article
+      data-nav
+      tabIndex={0}
       draggable
       onDragStart={(e) => startDrag(e, sel.dragIds(b.id), b.title || host)}
       className={cn(
@@ -240,10 +242,12 @@ export function BookmarkRow({ b, order }: { b: Bookmark; order: string[] }) {
   };
   return (
     <div
+      data-nav
+      tabIndex={0}
       draggable
       onDragStart={(e) => startDrag(e, sel.dragIds(b.id), b.title || host)}
       className={cn(
-        "group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-white/[0.03]",
+        "group flex items-center gap-3 px-3 py-[var(--row-py)] transition-colors hover:bg-fg/[0.03]",
         picked && "bg-accent/10",
       )}
     >

@@ -47,7 +47,7 @@ export function LayoutToggle() {
           title={l}
           className={cn(
             "grid size-7 place-items-center rounded-md text-subtle transition-colors hover:text-fg",
-            on && "bg-white/[0.08] text-fg",
+            on && "bg-fg/[0.08] text-fg",
           )}
         >
           <I className="size-3.5" />

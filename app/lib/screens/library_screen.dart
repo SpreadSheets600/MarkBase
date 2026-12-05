@@ -8,6 +8,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api.dart';
 import '../library.dart';
 import '../theme.dart';
+import '../tokens.dart';
 import '../widgets.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -258,7 +259,7 @@ class _Pill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: MarkBaseMotion.fast,
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(

@@ -140,7 +140,7 @@ function Reader({
               </button>
             </div>
             <div
-              className="reader max-h-[40vh] overflow-y-auto px-4 py-3 text-[13.5px] leading-relaxed text-zinc-300"
+              className="reader max-h-[40vh] overflow-y-auto px-4 py-3 text-[13.5px] leading-relaxed text-fg/80"
               dangerouslySetInnerHTML={{ __html: mdToHtml(info.content) }}
             />
           </div>
@@ -206,7 +206,7 @@ export function History() {
             <button
               key={p.url}
               onClick={() => setOpen(p)}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
+              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-fg/[0.03]"
             >
               <img src={faviconOf(p.url)} alt="" className="size-5 rounded" />
               <div className="min-w-0 flex-1">

@@ -61,6 +61,60 @@ const Seg = ({
   </button>
 );
 
+function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="flex gap-1.5">
+      {options.map(([v, label]) => (
+        <Button
+          key={v}
+          size="sm"
+          variant={v === value ? "accent" : "outline"}
+          onClick={() => onChange(v)}
+        >
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function AppearanceCard() {
+  const p = usePrefs();
+  return (
+    <Card title="Appearance">
+      <Row title="Theme" body="Auto follows your system setting.">
+        <Segmented
+          value={p.theme}
+          options={[
+            ["auto", "Auto"],
+            ["light", "Light"],
+            ["dark", "Dark"],
+          ]}
+          onChange={(theme) => setPrefs({ theme })}
+        />
+      </Row>
+      <Row title="Density" body="Compact fits more bookmarks on screen.">
+        <Segmented
+          value={p.density}
+          options={[
+            ["comfortable", "Comfortable"],
+            ["compact", "Compact"],
+          ]}
+          onChange={(density) => setPrefs({ density })}
+        />
+      </Row>
+    </Card>
+  );
+}
+
 function HistoryCard() {
   const [s, setS] = useState<HistorySettings | null>(null);
   useEffect(() => {
@@ -222,6 +276,7 @@ export function Settings() {
         </Row>
       </Card>
       <HistoryCard />
+      <AppearanceCard />
       <Card title="Account">
         {google ? (
           <Row

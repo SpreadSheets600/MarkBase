@@ -1,26 +1,48 @@
 import { useSyncExternalStore } from "react";
 
-type Prefs = { layout: "grid" | "list"; cols: 2 | 3 | 4 };
+type Prefs = {
+  layout: "grid" | "list";
+  cols: 2 | 3 | 4;
+  theme: "auto" | "light" | "dark";
+  density: "comfortable" | "compact";
+};
 const KEY = "markbase_prefs";
+const DEFAULTS: Prefs = {
+  layout: "grid",
+  cols: 4,
+  theme: "auto",
+  density: "comfortable",
+};
 const read = (): Prefs => {
   try {
     return {
-      layout: "grid",
-      cols: 4,
+      ...DEFAULTS,
       ...JSON.parse(localStorage.getItem(KEY) || "{}"),
     };
   } catch {
-    return { layout: "grid", cols: 4 };
+    return DEFAULTS;
   }
 };
 let cache = read();
 const subs = new Set<() => void>();
+const dark = window.matchMedia("(prefers-color-scheme: dark)");
+
+const apply = () => {
+  const root = document.documentElement;
+  const light =
+    cache.theme === "light" || (cache.theme === "auto" && !dark.matches);
+  root.dataset.theme = light ? "light" : "dark";
+  root.dataset.density = cache.density;
+};
+apply();
+dark.addEventListener("change", apply);
 
 export const setPrefs = (p: Partial<Prefs>) => {
   cache = { ...cache, ...p };
   try {
     localStorage.setItem(KEY, JSON.stringify(cache));
   } catch {}
+  apply();
   subs.forEach((f) => f());
 };
 export const usePrefs = () =>

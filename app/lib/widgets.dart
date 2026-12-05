@@ -129,7 +129,7 @@ class BookmarkCard extends StatelessWidget {
         return Container(
           decoration: BoxDecoration(
             color: scheme.card,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(MarkBaseRadius.card),
             border: Border.all(color: picked ? scheme.primary : scheme.border, width: picked ? 2 : 1),
           ),
           padding: const EdgeInsets.all(8),

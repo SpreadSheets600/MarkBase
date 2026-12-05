@@ -54,8 +54,8 @@ function FolderLink({
       {...drop.props}
       href={href({ k: "folder", name })}
       className={cn(
-        "relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13px] text-muted transition-colors hover:bg-white/[0.04] hover:text-fg",
-        active && "bg-white/[0.07] text-fg",
+        "relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13px] text-muted transition-colors hover:bg-fg/[0.04] hover:text-fg",
+        active && "bg-fg/[0.07] text-fg",
         drop.over && "bg-accent/20 text-fg ring-1 ring-accent",
       )}
     >
@@ -74,8 +74,8 @@ function TrashLink({ active }: { active: boolean }) {
       href={href({ k: "trash" })}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-muted transition-colors hover:bg-white/[0.04] hover:text-fg",
-        active && "bg-white/[0.07] text-fg",
+        "relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-muted transition-colors hover:bg-fg/[0.04] hover:text-fg",
+        active && "bg-fg/[0.07] text-fg",
         drop.over && "bg-red-500/15 text-red-200 ring-1 ring-red-400/60",
       )}
     >
@@ -119,6 +119,15 @@ function ShellInner() {
       } else if (e.key === "n") {
         e.preventDefault();
         setAdding(true);
+      } else if (e.key === "j" || e.key === "k") {
+        const items = [...document.querySelectorAll<HTMLElement>("[data-nav]")];
+        const at = items.indexOf(el.closest<HTMLElement>("[data-nav]")!);
+        const next =
+          items[at + (e.key === "j" ? 1 : -1)] ?? items[Math.max(at, 0)];
+        next?.focus();
+        next?.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter" && el.hasAttribute("data-nav")) {
+        el.querySelector<HTMLAnchorElement>("a[href]")?.click();
       }
     };
     window.addEventListener("keydown", h);
@@ -141,14 +150,14 @@ function ShellInner() {
       href={href(r)}
       aria-current={same(route, r) ? "page" : undefined}
       className={cn(
-        "relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-muted transition-colors hover:bg-white/[0.04] hover:text-fg",
+        "relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-muted transition-colors hover:bg-fg/[0.04] hover:text-fg",
         same(route, r) && "text-fg",
       )}
     >
       {same(route, r) && (
         <motion.span
           layoutId="nav-pill"
-          className="absolute inset-0 rounded-lg bg-white/[0.07]"
+          className="absolute inset-0 rounded-lg bg-fg/[0.07]"
           transition={{ type: "spring", stiffness: 500, damping: 40 }}
         />
       )}
@@ -232,7 +241,7 @@ function ShellInner() {
         <Item r={{ k: "settings" }} icon={Settings} label="Settings" />
         <a
           href={href({ k: "settings" })}
-          className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-muted hover:bg-white/[0.04] hover:text-fg"
+          className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-muted hover:bg-fg/[0.04] hover:text-fg"
         >
           <Upload className="size-4" />
           Import bookmarks
