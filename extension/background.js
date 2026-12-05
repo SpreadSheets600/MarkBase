@@ -224,6 +224,16 @@ async function syncNow(reason = "manual") {
   }
 }
 
+// The popup's Library tab reads this cache; a failed refresh keeps the old one.
+async function cacheLibrary(endpoint, token) {
+  const res = await fetch(`${endpoint}/v1/bookmarks`, {
+    headers: { authorization: `Bearer ${token}` },
+  }).catch(() => null);
+  if (!res?.ok) return;
+  const { bookmarks = [] } = await res.json();
+  await chrome.storage.local.set({ libCache: bookmarks });
+}
+
 async function doSync(reason) {
   const { endpoint, token, autosync } = await getConfig();
   if (!token) {
@@ -331,6 +341,7 @@ async function doSync(reason) {
       error: null,
     });
 
+    await cacheLibrary(endpoint, token);
     await flushClips(endpoint, token);
 
     if (upserts.length)
