@@ -178,9 +178,11 @@ class PageEntry {
         title = j['title'] as String? ?? '',
         description = j['description'] as String? ?? '',
         dwell = (j['dwell_sec'] as num?)?.toInt() ?? 0,
-        visited = (j['visited_at'] as num?)?.toInt() ?? 0;
+        visited = (j['visited_at'] as num?)?.toInt() ?? 0,
+        devices = (j['devices'] as List? ?? []).cast<String>();
   final String url, title, description;
   final int dwell, visited;
+  final List<String> devices;
   String get host {
     try {
       final h = Uri.parse(url).host;

@@ -9,7 +9,7 @@ sys.modules["pyodide"] = types.ModuleType("pyodide")
 sys.modules["pyodide.ffi"] = ffi
 sys.path.insert(0, "api/src")
 
-from sync import canonical  # noqa: E402
+from sync import canonical
 
 
 def test_strips_tracking_and_fragment():
@@ -20,4 +20,7 @@ def test_strips_tracking_and_fragment():
 
 
 def test_keeps_meaningful_params():
-    assert canonical("https://youtube.com/watch?v=abc&si=zz") == "https://youtube.com/watch?v=abc"
+    assert (
+        canonical("https://youtube.com/watch?v=abc&si=zz")
+        == "https://youtube.com/watch?v=abc"
+    )

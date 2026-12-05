@@ -434,18 +434,32 @@ async function queueClip(page, dwell) {
   scheduleHistoryFlush(20000);
 }
 
+async function deviceName() {
+  const { deviceName: saved } = await chrome.storage.local.get("deviceName");
+  if (saved) return saved;
+  const ua = navigator.userAgent;
+  const browser = /Firefox/.test(ua) ? "Firefox" : /Edg\//.test(ua) ? "Edge" : "Chrome";
+  const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : "Linux";
+  const name = `${browser} on ${os}`;
+  await chrome.storage.local.set({ deviceName: name });
+  return name;
+}
+
 async function flushClips(endpoint, token) {
   const { pendingClips = [] } = await chrome.storage.local.get([
     "pendingClips",
   ]);
   if (!pendingClips.length) return;
+  const device = await deviceName();
   const res = await fetch(`${endpoint}/v1/clip`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ pages: pendingClips }),
+    body: JSON.stringify({
+      pages: pendingClips.map((c) => ({ ...c, device })),
+    }),
   }).catch(() => null);
   if (res && res.ok) await chrome.storage.local.set({ pendingClips: [] });
 }
@@ -463,6 +477,7 @@ async function postClipNow(page) {
       content: (page.content || "").slice(0, 40000),
       history: true,
       dwell_sec: 0,
+      device: await deviceName(),
     }),
   }).catch(() => null);
   return !!(res && res.ok);

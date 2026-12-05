@@ -95,7 +95,7 @@ export function Palette({
         <Command.Input
           value={q}
           onValueChange={setQ}
-          placeholder="Search titles, links and page contents…"
+          placeholder="Search everything. Try in:history device:phone after:2026-01-01"
           className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-subtle"
         />
       </div>

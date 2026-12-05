@@ -1,7 +1,12 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, LogOut, Settings as Icon, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { api, exportHtml, parseBookmarksHtml } from "@/lib/api";
+import {
+  api,
+  exportHtml,
+  parseBookmarksHtml,
+  type HistorySettings,
+} from "@/lib/api";
 import { useStore } from "@/lib/store";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { startGoogleSignIn } from "@/lib/auth";
@@ -17,9 +22,7 @@ const Card = ({
   children: React.ReactNode;
 }) => (
   <section className="mb-6">
-    <h2 className="mb-2 text-xs font-medium text-subtle">
-      {title}
-    </h2>
+    <h2 className="mb-2 text-xs font-medium text-subtle">{title}</h2>
     <div className="divide-y divide-line rounded-2xl border border-line bg-surface">
       {children}
     </div>
@@ -57,6 +60,68 @@ const Seg = ({
     {children}
   </button>
 );
+
+function HistoryCard() {
+  const [s, setS] = useState<HistorySettings | null>(null);
+  useEffect(() => {
+    api.historySettings().then(setS);
+  }, []);
+  if (!s) return null;
+  const save = (patch: Partial<HistorySettings>) =>
+    api.saveHistorySettings(patch).then((r) => {
+      setS(r);
+      toast.success("History settings saved");
+    });
+  return (
+    <Card title="History">
+      <Row
+        title="Remember pages"
+        body="Page capture runs in the browser extension. Pausing stops new pages from being stored on any device."
+      >
+        <Button
+          variant={s.paused ? "accent" : "outline"}
+          size="sm"
+          onClick={() => save({ paused: !s.paused })}
+        >
+          {s.paused ? "Resume" : "Pause"}
+        </Button>
+      </Row>
+      <Row
+        title="Keep history for"
+        body="Older pages are deleted automatically."
+      >
+        <select
+          value={s.days}
+          onChange={(e) => save({ days: Number(e.target.value) })}
+          className="h-8 rounded-lg border border-line bg-bg px-2 text-sm"
+        >
+          <option value={30}>30 days</option>
+          <option value={90}>90 days</option>
+          <option value={365}>1 year</option>
+          <option value={0}>Forever</option>
+        </select>
+      </Row>
+      <Row
+        title="Never remember"
+        body="Comma-separated domains. Subdomains are included."
+      >
+        <input
+          defaultValue={s.exclude.join(", ")}
+          onBlur={(e) =>
+            save({
+              exclude: e.target.value
+                .split(",")
+                .map((d) => d.trim())
+                .filter(Boolean),
+            })
+          }
+          placeholder="bank.com, mail.example.com"
+          className="h-8 w-56 rounded-lg border border-line bg-bg px-2 text-sm outline-none"
+        />
+      </Row>
+    </Card>
+  );
+}
 
 export function Settings() {
   const { session, bookmarks, logout, reload } = useStore();
@@ -155,11 +220,8 @@ export function Settings() {
             Export
           </Button>
         </Row>
-        <Row
-          title="Smart history"
-          body="Page capture runs in the browser extension. It saves readable text from pages you stay on, so you can search by what a page says."
-        />
       </Card>
+      <HistoryCard />
       <Card title="Account">
         {google ? (
           <Row
