@@ -1,3 +1,4 @@
+import { useCapture } from "@/lib/capture";
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -96,6 +97,7 @@ function ShellInner() {
   const [nav, setNav] = useState(false);
   const [palette, setPalette] = useState(false);
   const [adding, setAdding] = useState(false);
+  useCapture();
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {

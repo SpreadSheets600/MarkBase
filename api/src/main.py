@@ -1,11 +1,18 @@
 import hmac
+import re
 import json
+import secrets
 import time
 from urllib.parse import parse_qs, urlparse
 
 import js
 import sync
+from pyodide.ffi import to_js
 from workers import Response, WorkerEntrypoint
+
+MAX_FILE = 10_000_000
+FILE_TYPES = ("image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf")
+FILE_ID = re.compile(r"^/v1/files/([0-9a-f]{32})$")
 
 CORS_HEADERS = {
     "access-control-allow-origin": "*",
@@ -61,6 +68,8 @@ class Default(WorkerEntrypoint):
         if path == "/v1/auth/me" and method == "GET":
             return await self.handle_me(request)
 
+        if method == "GET" and FILE_ID.match(path):
+            return await self.get_file(FILE_ID.match(path).group(1))
         if not path.startswith("/v1"):
             return await self.serve_asset(request, path)
 
@@ -69,6 +78,9 @@ class Default(WorkerEntrypoint):
             return json_response({"error": "SYNC_TOKEN secret is not set"}, 500)
         if not authenticate(request, token):
             return json_response({"error": "unauthorized"}, 401)
+
+        if (method, path) == ("POST", "/v1/files"):
+            return await self.put_file(request)
 
         data = parse_json(await request.text()) if method == "POST" else {}
         if data is None:
@@ -128,6 +140,32 @@ class Default(WorkerEntrypoint):
         if path in ("/v1/bookmarks", "/v1/notes", "/v1/pages"):
             return json_response({"error": "method not allowed"}, 405)
         return json_response({"error": "not found", "path": path}, 404)
+
+    async def put_file(self, request):
+        kind = (request.headers.get("content-type") or "").split(";")[0].strip()
+        if kind not in FILE_TYPES:
+            return json_response({"error": "unsupported file type"}, 415)
+        body = await request.js_object.arrayBuffer()
+        if body.byteLength > MAX_FILE:
+            return json_response({"error": "file too large"}, 413)
+        file_id = secrets.token_hex(16)
+        options = to_js(
+            {"metadata": {"type": kind}}, dict_converter=js.Object.fromEntries
+        )
+        await self.env.FILES.put(file_id, body, options)
+        return json_response({"ok": True, "id": file_id, "url": f"/v1/files/{file_id}"})
+
+    async def get_file(self, file_id):
+        found = await self.env.FILES.getWithMetadata(file_id, "arrayBuffer")
+        if found.value is None:
+            return json_response({"error": "not found"}, 404)
+        headers = {
+            "content-type": found.metadata.type,
+            "cache-control": "public, max-age=31536000, immutable",
+            "x-content-type-options": "nosniff",
+            "access-control-allow-origin": "*",
+        }
+        return Response(found.value, status=200, headers=headers)
 
     async def serve_asset(self, request, path):
         if path in ("/app", "/app/"):
