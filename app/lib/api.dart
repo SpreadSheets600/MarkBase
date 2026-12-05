@@ -31,7 +31,7 @@ class Bookmark {
 
 /// Thin client over the MarkBase API with token persistence.
 class MarkBaseApi {
-  static const _kEndpoint = 'endpoint', _kToken = 'token', _kName = 'name', _kEmail = 'email';
+  static const _kEndpoint = 'endpoint', _kToken = 'token', _kName = 'name', _kEmail = 'email', _kCache = 'bookmarks_cache';
 
   /// Bumped whenever credentials change (e.g. a Google sign-in deep link lands).
   static final ValueNotifier<int> authChanged = ValueNotifier(0);
@@ -68,6 +68,7 @@ class MarkBaseApi {
     await p.remove(_kToken);
     await p.remove(_kName);
     await p.remove(_kEmail);
+    await p.remove(_kCache);
     authChanged.value++;
   }
 
@@ -121,12 +122,19 @@ class MarkBaseApi {
       if (r.statusCode != 200) throw ApiException('API error ${r.statusCode}');
       final body = jsonDecode(r.body) as Map<String, dynamic>;
       final list = (body['bookmarks'] as List?) ?? const [];
+      await p.setString(_kCache, jsonEncode(list));
       return list.map((j) => Bookmark.fromJson(j as Map<String, dynamic>)).toList();
     } on ApiException {
       rethrow;
     } catch (err) {
       throw const ApiException('Network error - check the URL and your connection.');
     }
+  }
+
+  Future<List<Bookmark>> cachedBookmarks() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_kCache);
+    if (raw == null) return [];
+    return (jsonDecode(raw) as List).map((j) => Bookmark.fromJson(j as Map<String, dynamic>)).toList();
   }
 
   Future<Map<String, dynamic>> _req(String method, String path, [Map<String, dynamic>? body]) async {
@@ -161,6 +169,13 @@ class MarkBaseApi {
   Future<void> updateBookmark(String id, String url, String title, String folder) =>
       _req('POST', '/v1/bookmarks/update', {'id': id, 'url': url, 'title': title, 'folder_path': folder});
   Future<void> trash(List<String> ids) => _req('POST', '/v1/bookmarks/trash', {'ids': ids});
+  Future<void> restore(List<String> ids) => _req('POST', '/v1/bookmarks/restore', {'ids': ids});
+  Future<void> purge(List<String> ids) => _req('POST', '/v1/bookmarks/purge', {'ids': ids});
+  Future<void> move(List<String> ids, String folder) => _req('POST', '/v1/bookmarks/move', {'ids': ids, 'folder_path': folder});
+  Future<List<Bookmark>> trashed() async =>
+      ((await _req('GET', '/v1/bookmarks?trash=1'))['bookmarks'] as List? ?? [])
+          .map((j) => Bookmark.fromJson(j as Map<String, dynamic>))
+          .toList();
   Future<List<Note>> notes() async =>
       ((await _req('GET', '/v1/notes'))['notes'] as List? ?? []).map((j) => Note.fromJson(j as Map<String, dynamic>)).toList();
   Future<String> saveNote(Note n) async =>

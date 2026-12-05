@@ -66,14 +66,14 @@ Status: yes, no, n/a. Update in the same PR as the feature.
 | Bookmark CRUD and edit | yes | yes | yes | yes |
 | Notes | yes | yes | yes | yes |
 | History list | yes | yes | yes | yes |
-| Trash and restore | yes | yes | n/a | no |
+| Trash and restore | yes | yes | n/a | yes |
 | Multi-select and bulk actions | n/a | yes | n/a | no |
 | Grid/list toggle | n/a | yes | n/a | no |
 | Command palette / search | yes | yes | partial | no |
-| Move between collections | yes | yes (drag) | n/a | no |
+| Move between collections | yes | yes (drag) | n/a | yes (Move to…) |
 | Cross-device history search | yes | yes | no | partial |
 | Snippets, images, files | yes | yes | partial | no |
-| Offline cache and queue | n/a | n/a | n/a | partial |
+| Offline cache and queue | n/a | n/a | n/a | partial (cached library, no edit queue) |
 | Today / resurfacing / reading queue | yes | yes | no | no |
 
 ## Open decisions

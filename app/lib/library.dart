@@ -31,7 +31,8 @@ class LibraryStore extends ChangeNotifier {
       return;
     }
     if (bookmarks.isEmpty) {
-      phase = 'loading';
+      bookmarks = await _api.cachedBookmarks();
+      phase = bookmarks.isEmpty ? 'loading' : 'ok';
       notifyListeners();
     }
     try {
@@ -62,6 +63,16 @@ class LibraryStore extends ChangeNotifier {
       notes = await _api.notes();
       notifyListeners();
     } catch (_) {/* shown as empty */}
+  }
+
+  Future<void> restore(Bookmark b) async {
+    await _api.restore([b.id]);
+    await refresh();
+  }
+
+  Future<void> move(Bookmark b, String folder) async {
+    await _api.move([b.id], folder);
+    await refresh();
   }
 
   Future<void> trash(Bookmark b) async {
