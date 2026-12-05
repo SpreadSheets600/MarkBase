@@ -21,10 +21,11 @@ def test_fts_match_quotes_words_and_prefixes_the_last():
 
 
 def test_filters_are_extracted():
-    q = "rust in:history device:phone after:2026-01-01"
-    assert dict(FILTER.findall(q)) == {
+    q = 'rust in:history device:"Chrome on Linux" after:2026-01-01'
+    found = {k: quoted or bare for k, quoted, bare in FILTER.findall(q)}
+    assert found == {
         "in": "history",
-        "device": "phone",
+        "device": "Chrome on Linux",
         "after": "2026-01-01",
     }
     assert FILTER.sub(" ", q).split() == ["rust"]

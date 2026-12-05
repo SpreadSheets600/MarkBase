@@ -366,7 +366,7 @@ async def delete_note(db, note_id):
 
 
 BOOKMARK_COLS = ", ".join("b." + c.strip() for c in LIST_COLS.split(","))
-FILTER = re.compile(r"\b(in|device|tag|before|after):(\S+)")
+FILTER = re.compile(r'\b(in|device|tag|before|after):(?:"([^"]+)"|(\S+))')
 HISTORY_DEFAULTS = {"days": 365, "paused": False, "exclude": []}
 DAY_MS = 86_400_000
 
@@ -402,7 +402,7 @@ def date_clause(column, after, before):
 
 
 async def search(db, q):
-    filters = dict(FILTER.findall(q or ""))
+    filters = {k: quoted or bare for k, quoted, bare in FILTER.findall(q or "")}
     match = fts_match(FILTER.sub(" ", q or ""))
     out = {"ok": True, "bookmarks": [], "notes": [], "pages": []}
     if not match:
