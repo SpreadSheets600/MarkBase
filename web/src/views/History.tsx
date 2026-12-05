@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Copy,
+  Laptop,
   ExternalLink,
   History as HistoryIcon,
   Trash2,
@@ -91,7 +92,7 @@ function Reader({
             label="History"
             value={
               h
-                ? `read ${dur(h.dwell_sec)} · ${ago(h.visited_at)}`
+                ? `read ${dur(h.dwell_sec)} · ${ago(h.visited_at)}${h.devices.length ? ` · ${h.devices.join(", ")}` : ""}`
                 : "Not remembered"
             }
             on={!!h}
@@ -121,7 +122,12 @@ function Reader({
         {info?.content ? (
           <div className="mt-4 overflow-hidden rounded-xl border border-line bg-bg">
             <div className="flex items-center justify-between border-b border-line px-4 py-2.5 text-xs text-muted">
-              <span>Extracted content · kept {info.retention_days} days</span>
+              <span>
+                Extracted content ·{" "}
+                {info.retention_days
+                  ? `kept ${info.retention_days} days`
+                  : "kept forever"}
+              </span>
               <button
                 className="inline-flex items-center gap-1.5 text-accent-soft hover:underline"
                 onClick={() => {
@@ -151,21 +157,42 @@ function Reader({
 export function History() {
   const [pages, setPages] = useState<Page[] | null>(null);
   const [open, setOpen] = useState<Page | null>(null);
-  const load = () =>
+  const [devices, setDevices] = useState<string[]>([]);
+  const [device, setDevice] = useState("");
+  const [next, setNext] = useState<number | null>(null);
+  const load = (before?: number) =>
     api
-      .pages()
-      .then(setPages)
+      .pages(before, device)
+      .then((r) => {
+        setPages((old) => (before && old ? [...old, ...r.pages] : r.pages));
+        setNext(r.next);
+        setDevices(r.devices);
+      })
       .catch(() => setPages([]));
   useEffect(() => {
     load();
-  }, []);
+  }, [device]);
   return (
     <>
       <PageHeader
         title="History"
-        subtitle="Pages you spent time on, not every click. Kept for 60 days and searchable by content."
+        subtitle="Pages you spent time on, not every click, from every device. Searchable by content."
         icon={<HistoryIcon className="size-5 text-muted" />}
       />
+      {devices.length > 0 && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {["", ...devices].map((d) => (
+            <Button
+              key={d}
+              size="sm"
+              variant={d === device ? "accent" : "outline"}
+              onClick={() => setDevice(d)}
+            >
+              {d || "All devices"}
+            </Button>
+          ))}
+        </div>
+      )}
       {pages === null ? null : pages.length === 0 ? (
         <Empty
           title="Nothing remembered yet"
@@ -186,12 +213,27 @@ export function History() {
                   {p.description || hostOf(p.url)}
                 </p>
               </div>
+              {p.devices?.length ? (
+                <span className="hidden shrink-0 items-center gap-1 text-xs text-subtle sm:flex">
+                  <Laptop className="size-3" />
+                  {p.devices.join(", ")}
+                </span>
+              ) : null}
               <span className="shrink-0 text-xs text-subtle">
                 {ago(p.visited_at)}
               </span>
             </button>
           ))}
         </div>
+      )}
+      {next && (
+        <Button
+          variant="outline"
+          className="mt-3 w-full"
+          onClick={() => load(next)}
+        >
+          Load more
+        </Button>
       )}
       {open && (
         <Reader page={open} onClose={() => setOpen(null)} onForgot={load} />

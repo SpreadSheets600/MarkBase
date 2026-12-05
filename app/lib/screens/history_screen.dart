@@ -17,7 +17,7 @@ String _ago(int t) {
 
 String _dur(int s) => s >= 60 ? '${s ~/ 60}m ${s % 60}s' : '${s}s';
 
-/// Pages you actually read (captured by the browser extension), kept 60 days and searchable.
+/// Pages you actually read (captured by the browser extension), from every device and searchable.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -58,7 +58,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           children: [
             Text('History', style: GoogleFonts.geist(fontSize: 24, fontWeight: FontWeight.w500, letterSpacing: -.6, color: scheme.foreground)),
             const SizedBox(height: 2),
-            Text('Pages you read, kept 60 days', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
+            Text('Pages you read, on every device', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
             const SizedBox(height: 16),
             if (pages == null)
               const Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
@@ -93,7 +93,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             Text(p.title.isEmpty ? p.url : p.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.geist(fontSize: 14, fontWeight: FontWeight.w500, color: scheme.foreground)),
                             const SizedBox(height: 2),
-                            Text('${p.host}  ·  ${_ago(p.visited)}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            Text('${p.host}  ·  ${_ago(p.visited)}${p.devices.isEmpty ? '' : '  ·  ${p.devices.join(', ')}'}', maxLines: 1, overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.geist(fontSize: 12, color: scheme.mutedForeground)),
                           ]),
                         ),

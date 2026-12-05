@@ -29,12 +29,18 @@ export type Page = {
   image: string;
   dwell_sec: number;
   visited_at: number;
+  devices?: string[];
   snippet?: string;
+};
+export type HistorySettings = {
+  days: number;
+  paused: boolean;
+  exclude: string[];
 };
 export type PageInfo = {
   bookmarked: boolean;
   folders: string[];
-  history: { dwell_sec: number; visited_at: number } | null;
+  history: { dwell_sec: number; visited_at: number; devices: string[] } | null;
   title: string;
   content: string;
   words: number;
@@ -96,7 +102,17 @@ export const api = {
     call<{ id: string }>("/v1/notes", { method: "POST", json: n }),
   deleteNote: (id: string) =>
     call("/v1/notes?id=" + encodeURIComponent(id), { method: "DELETE" }),
-  pages: () => call<{ pages: Page[] }>("/v1/pages").then((r) => r.pages),
+  pages: (before?: number, device?: string) =>
+    call<{ pages: Page[]; next: number | null; devices: string[] }>(
+      "/v1/pages?" +
+        new URLSearchParams({
+          ...(before ? { before: String(before) } : {}),
+          ...(device ? { device } : {}),
+        }),
+    ),
+  historySettings: () => call<HistorySettings>("/v1/history/settings"),
+  saveHistorySettings: (s: Partial<HistorySettings>) =>
+    call<HistorySettings>("/v1/history/settings", { method: "POST", json: s }),
   pageInfo: (url: string) =>
     call<PageInfo>("/v1/page?url=" + encodeURIComponent(url)),
   forgetPage: (url: string) =>

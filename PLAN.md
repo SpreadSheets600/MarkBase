@@ -71,7 +71,7 @@ Status: yes, no, n/a. Update in the same PR as the feature.
 | Grid/list toggle | n/a | yes | n/a | no |
 | Command palette / search | yes | yes | partial | no |
 | Move between collections | yes | yes (drag) | n/a | no |
-| Cross-device history search | no | no | no | no |
+| Cross-device history search | yes | yes | no | partial |
 | Snippets, images, files | no | no | no | no |
 | Offline cache and queue | n/a | n/a | n/a | partial |
 | Today / resurfacing | no | no | no | no |

@@ -71,11 +71,12 @@ All authenticated endpoints require an `Authorization: Bearer <token_or_jwt>` he
 | `/v1/bookmarks/restore` | `POST`                    | Restore bookmarks from trash                           |
 | `/v1/bookmarks/purge`   | `POST`                    | Permanently delete bookmarks                           |
 | `/v1/bookmarks/move`    | `POST`                    | Move bookmarks to a folder                             |
-| `/v1/search?q=...`      | `GET`                     | Full-text search across bookmarks, notes, and pages    |
+| `/v1/search?q=...`      | `GET`                     | Ranked FTS5 search; filters `in:` `device:` `tag:` `before:` `after:` |
 | `/v1/notes`             | `GET` / `POST` / `DELETE` | Manage synchronized notes                              |
 | `/v1/clip`              | `POST`                    | Ingest extracted page contents & dwell history         |
 | `/v1/page?url=...`      | `GET`                     | Retrieve bookmark, content, and history info for a URL |
-| `/v1/pages`             | `GET` / `DELETE`          | List or clear reading history                          |
+| `/v1/pages`             | `GET` / `DELETE`          | Paginated reading history (`before`, `device`, `limit`), or forget |
+| `/v1/history/settings`  | `GET` / `POST`            | Retention days, pause switch, excluded domains         |
 
 ---
 

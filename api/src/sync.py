@@ -1,8 +1,11 @@
+import asyncio
 import hashlib
 import html as htmllib
+import json
 import re
 import time
 import uuid
+from datetime import datetime, timezone, UTC
 from html.parser import HTMLParser
 from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
 
@@ -12,14 +15,14 @@ from pyodide.ffi import to_js
 LIST_COLS = "id, title, url, folder_path, sort_index, date_added, updated_at, description, image, tags, deleted"
 MAX_CONTENT = 60_000
 MAX_CHANGES = 5000
-HISTORY_DAYS = 60
+DEVICES_SQL = "(SELECT group_concat(DISTINCT v.device) FROM visits v WHERE v.url = p.url AND v.device != '')"
 
 
-def now_ms() -> int:
+def now_ms():
     return int(time.time() * 1000)
 
 
-def key_of(folder: str, url: str) -> str:
+def key_of(folder, url):
     return hashlib.sha1(f"{folder}\n{url}".encode()).hexdigest()
 
 
@@ -43,10 +46,9 @@ TRACKING = re.compile(r"^(utm_.*|fbclid|gclid|igshid|igsh|si|ref_src|ref_url)$")
 
 
 def canonical(url):
-    """Strip tracking params so the same post shared twice maps to one bookmark."""
     u = urlparse(url)
     if (u.hostname or "").removeprefix("www.") in X_HOSTS:
-        return urlunparse(u._replace(query="", fragment=""))  # only tracking params
+        return urlunparse(u._replace(query="", fragment=""))
     query = [(k, v) for k, v in parse_qsl(u.query) if not TRACKING.match(k)]
     return urlunparse(u._replace(query=urlencode(query), fragment=""))
 
@@ -182,10 +184,13 @@ async def add_bookmark(db, data):
         .run()
     )
     row_id = key_of(folder, url)
-    # Fills title/description/image/text now so the new bookmark is searchable at once.
     await enrich_one(db, {"id": row_id, "url": url, "title": title})
     found = await rows(db, "SELECT title FROM bookmarks WHERE id = ?", row_id)
-    return {"ok": True, "id": row_id, "title": found[0]["title"] if found else title}, 200
+    return {
+        "ok": True,
+        "id": row_id,
+        "title": found[0]["title"] if found else title,
+    }, 200
 
 
 async def set_state(db, ids, deleted):
@@ -254,8 +259,6 @@ async def move(db, ids, folder):
 
 
 async def update_bookmark(db, data):
-    """Edit title, URL and collection. The id is a hash of folder + url, so changing
-    either re-keys the row: the old id becomes a moved tombstone (deleted = 3), as in move()."""
     old_id = clip(data.get("id"), 64)
     got = await rows(
         db,
@@ -281,7 +284,6 @@ async def update_bookmark(db, data):
                 "UPDATE bookmarks SET deleted = 3, updated_at = ? WHERE id = ?"
             ).bind(now, old_id)
         )
-    # A new URL invalidates the page image and text; enrichment below refetches them.
     keep = not url_changed
     stmts.append(
         db.prepare(
@@ -363,52 +365,132 @@ async def delete_note(db, note_id):
     return {"ok": True}
 
 
-def snippet(text, q, width=140):
-    text = re.sub(r"\s+", " ", text or "")
-    i = text.lower().find(q.lower())
-    if i < 0:
-        return text[:width]
-    start = max(0, i - 40)
-    return ("…" if start else "") + text[start : start + width]
+BOOKMARK_COLS = ", ".join("b." + c.strip() for c in LIST_COLS.split(","))
+FILTER = re.compile(r'\b(in|device|tag|before|after):(?:"([^"]+)"|(\S+))')
+HISTORY_DEFAULTS = {"days": 365, "paused": False, "exclude": []}
+DAY_MS = 86_400_000
+
+
+def fts_match(text):
+    words = re.findall(r"\w+", text)
+    if not words:
+        return ""
+    quoted = [f'"{w}"' for w in words]
+    quoted[-1] += "*"
+    return " ".join(quoted)
+
+
+def day_ms(value):
+    if not value:
+        return 0
+    try:
+        day = datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=UTC)
+    except ValueError:
+        return 0
+    return int(day.timestamp() * 1000)
+
+
+def date_clause(column, after, before):
+    sql, args = "", []
+    if after:
+        sql += f" AND {column} >= ?"
+        args.append(after)
+    if before:
+        sql += f" AND {column} < ?"
+        args.append(before)
+    return sql, args
 
 
 async def search(db, q):
-    q = (q or "").strip()
-    if len(q) < 2:
-        return {"ok": True, "bookmarks": [], "notes": [], "pages": []}
-    like = "%" + q.replace("%", "").replace("_", "") + "%"
-    bms = await rows(
-        db,
-        f"SELECT {LIST_COLS}, content FROM bookmarks WHERE deleted = 0 AND (title LIKE ? OR url LIKE ? OR description LIKE ? OR content LIKE ? OR tags LIKE ?) LIMIT 60",
-        like,
-        like,
-        like,
-        like,
-        like,
-    )
-    for b in bms:
-        b["snippet"] = snippet(b.pop("content", ""), q)
-    notes = await rows(
-        db,
-        "SELECT id, title, body, updated_at FROM notes WHERE deleted = 0 AND (title LIKE ? OR body LIKE ?) LIMIT 30",
-        like,
-        like,
-    )
-    for n in notes:
-        n["snippet"] = snippet(n.pop("body", ""), q)
-    pages = await rows(
-        db,
-        "SELECT url, title, description, image, content, visited_at FROM pages WHERE title LIKE ? OR content LIKE ? OR url LIKE ? ORDER BY visited_at DESC LIMIT 30",
-        like,
-        like,
-        like,
-    )
-    for p in pages:
-        p["snippet"] = snippet(p.pop("content", ""), q)
-    return {"ok": True, "bookmarks": bms, "notes": notes, "pages": pages}
+    filters = {k: quoted or bare for k, quoted, bare in FILTER.findall(q or "")}
+    match = fts_match(FILTER.sub(" ", q or ""))
+    out = {"ok": True, "bookmarks": [], "notes": [], "pages": []}
+    if not match:
+        return out
+
+    scope = filters.get("in", "")
+    device, tag = clip(filters.get("device"), 64), clip(filters.get("tag"), 64)
+    after, before = day_ms(filters.get("after")), day_ms(filters.get("before"))
+
+    if scope in ("", "bookmarks") and not device:
+        extra, args = date_clause("b.updated_at", after, before)
+        if tag:
+            extra += " AND b.tags LIKE ?"
+            args.append(f"%{tag}%")
+        out["bookmarks"] = await rows(
+            db,
+            f"SELECT {BOOKMARK_COLS}, snippet(bookmarks_fts, -1, '', '', '…', 24) AS snippet "
+            "FROM bookmarks_fts JOIN bookmarks b ON b.rowid = bookmarks_fts.rowid "
+            f"WHERE bookmarks_fts MATCH ? AND b.deleted = 0{extra} "
+            "ORDER BY bm25(bookmarks_fts, 8, 2, 3, 1, 3) LIMIT 60",
+            match,
+            *args,
+        )
+
+    if scope in ("", "notes") and not device and not tag:
+        extra, args = date_clause("n.updated_at", after, before)
+        out["notes"] = await rows(
+            db,
+            "SELECT n.id, n.title, n.updated_at, snippet(notes_fts, -1, '', '', '…', 24) AS snippet "
+            "FROM notes_fts JOIN notes n ON n.rowid = notes_fts.rowid "
+            f"WHERE notes_fts MATCH ? AND n.deleted = 0{extra} "
+            "ORDER BY bm25(notes_fts, 8, 1) LIMIT 30",
+            match,
+            *args,
+        )
+
+    if scope in ("", "history") and not tag:
+        extra, args = date_clause("p.visited_at", after, before)
+        if device:
+            extra += " AND EXISTS (SELECT 1 FROM visits v WHERE v.url = p.url AND v.device = ?)"
+            args.append(device)
+        out["pages"] = await rows(
+            db,
+            f"SELECT p.url, p.title, p.description, p.image, p.visited_at, {DEVICES_SQL} AS devices, "
+            "snippet(pages_fts, -1, '', '', '…', 24) AS snippet "
+            "FROM pages_fts JOIN pages p ON p.rowid = pages_fts.rowid "
+            f"WHERE pages_fts MATCH ?{extra} "
+            "ORDER BY bm25(pages_fts, 8, 2, 3, 1) LIMIT 30",
+            match,
+            *args,
+        )
+        split_devices(out["pages"])
+    return out
 
 
-async def clip_page(db, data):
+async def get_history_settings(db):
+    saved = await rows(db, "SELECT value FROM meta WHERE key = 'history'")
+    stored = json.loads(saved[0]["value"]) if saved else {}
+    return {"ok": True, **HISTORY_DEFAULTS, **stored}
+
+
+async def set_history_settings(db, data):
+    current = await get_history_settings(db)
+    days = min(to_int(data.get("days", current["days"])), 3650)
+    exclude = data.get("exclude", current["exclude"])
+    settings = {
+        "days": max(days, 0),
+        "paused": bool(data.get("paused", current["paused"])),
+        "exclude": [
+            clip(d, 253).strip().lower().removeprefix("www.")
+            for d in exclude[:200]
+            if str(d).strip()
+        ],
+    }
+    await (
+        db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('history', ?)")
+        .bind(json.dumps(settings))
+        .run()
+    )
+    return {"ok": True, **settings}
+
+
+def is_excluded(url, exclude):
+    host = (urlparse(url).hostname or "").removeprefix("www.")
+    return any(host == d or host.endswith("." + d) for d in exclude)
+
+
+async def clip_page(db, data, settings):
     url = clip(data.get("url"), 2048)
     if not re.match(r"^https?://", url):
         return {"error": "bad url"}, 400
@@ -419,6 +501,7 @@ async def clip_page(db, data):
         clip(data.get("title"), 512),
     )
     now = now_ms()
+    dwell = to_int(data.get("dwell_sec"))
 
     await (
         db.prepare(
@@ -428,33 +511,49 @@ async def clip_page(db, data):
         .bind(content, desc, desc, image, image, now, url)
         .run()
     )
-    if data.get("history"):
-        await (
-            db.prepare(
-                "INSERT INTO pages (url, title, description, image, content, dwell_sec, visited_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
-                "ON CONFLICT(url) DO UPDATE SET title = excluded.title, description = excluded.description, image = excluded.image, "
-                "content = excluded.content, dwell_sec = pages.dwell_sec + excluded.dwell_sec, visited_at = excluded.visited_at"
-            )
-            .bind(url, title, desc, image, content, to_int(data.get("dwell_sec")), now)
-            .run()
-        )
+    remembered = (
+        data.get("history")
+        and not settings["paused"]
+        and not is_excluded(url, settings["exclude"])
+    )
+    if not remembered:
+        return {"ok": True}, 200
 
-        await (
-            db.prepare("DELETE FROM pages WHERE visited_at < ?")
-            .bind(now - HISTORY_DAYS * 86_400_000)
-            .run()
+    await db.batch(
+        to_js(
+            [
+                db.prepare(
+                    "INSERT INTO pages (url, title, description, image, content, dwell_sec, visited_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT(url) DO UPDATE SET title = excluded.title, description = excluded.description, image = excluded.image, "
+                    "content = excluded.content, dwell_sec = pages.dwell_sec + excluded.dwell_sec, visited_at = excluded.visited_at"
+                ).bind(url, title, desc, image, content, dwell, now),
+                db.prepare(
+                    "INSERT INTO visits (url, device, visited_at, dwell_sec) VALUES (?, ?, ?, ?)"
+                ).bind(url, clip(data.get("device"), 64), now, dwell),
+            ]
         )
+    )
     return {"ok": True}, 200
 
 
 async def clip_pages(db, data):
+    settings = await get_history_settings(db)
     pages = data.get("pages")
     if not isinstance(pages, list):
-        return await clip_page(db, data)
+        return await clip_page(db, data, settings)
     saved = 0
     for page in pages[:100]:
-        payload, status = await clip_page(db, page)
+        _, status = await clip_page(db, page, settings)
         saved += 1 if status == 200 else 0
+    if settings["days"]:
+        cutoff = now_ms() - settings["days"] * DAY_MS
+        await run_batch(
+            db,
+            [
+                db.prepare("DELETE FROM pages WHERE visited_at < ?").bind(cutoff),
+                db.prepare("DELETE FROM visits WHERE visited_at < ?").bind(cutoff),
+            ],
+        )
     return {"ok": True, "saved": saved}, 200
 
 
@@ -467,47 +566,82 @@ async def page_info(db, url):
     )
     pg = await rows(
         db,
-        "SELECT title, description, image, content, dwell_sec, visited_at FROM pages WHERE url = ?",
+        f"SELECT title, description, image, content, dwell_sec, visited_at, {DEVICES_SQL} AS devices FROM pages p WHERE url = ?",
         url,
     )
     pg = pg[0] if pg else None
     best = max(
         [b["content"] for b in bms] + ([pg["content"]] if pg else []) + [""], key=len
     )
+    settings = await get_history_settings(db)
+    history = None
+    if pg:
+        history = {
+            "dwell_sec": pg["dwell_sec"],
+            "visited_at": pg["visited_at"],
+            "devices": (pg["devices"] or "").split(",") if pg["devices"] else [],
+        }
     return {
         "ok": True,
         "bookmarked": bool(bms),
         "folders": [b["folder_path"] for b in bms],
-        "history": (
-            {"dwell_sec": pg["dwell_sec"], "visited_at": pg["visited_at"]}
-            if pg
-            else None
-        ),
+        "history": history,
         "title": (pg or {}).get("title") or (bms[0]["title"] if bms else ""),
         "description": (pg or {}).get("description")
         or (bms[0]["description"] if bms else ""),
         "image": (pg or {}).get("image") or (bms[0]["image"] if bms else ""),
         "content": best,
         "words": len(best.split()) if best else 0,
-        "retention_days": HISTORY_DAYS,
+        "retention_days": settings["days"],
     }
 
 
 async def forget_page(db, url):
     if not url or url == "all":
-        await db.prepare("DELETE FROM pages").run()
-    else:
-        await db.prepare("DELETE FROM pages WHERE url = ?").bind(clip(url, 2048)).run()
+        await run_batch(
+            db, [db.prepare("DELETE FROM pages"), db.prepare("DELETE FROM visits")]
+        )
+        return {"ok": True}
+    url = clip(url, 2048)
+    await run_batch(
+        db,
+        [
+            db.prepare("DELETE FROM pages WHERE url = ?").bind(url),
+            db.prepare("DELETE FROM visits WHERE url = ?").bind(url),
+        ],
+    )
     return {"ok": True}
 
 
-async def list_pages(db):
+def split_devices(pages):
+    for p in pages:
+        p["devices"] = p["devices"].split(",") if p["devices"] else []
+
+
+async def list_pages(db, before="", device="", limit=""):
+    limit = max(1, min(to_int(limit, 100), 200))
+    where, args = "p.visited_at < ?", [to_int(before) or now_ms() + DAY_MS]
+    if device:
+        where += (
+            " AND EXISTS (SELECT 1 FROM visits v WHERE v.url = p.url AND v.device = ?)"
+        )
+        args.append(clip(device, 64))
+    pages = await rows(
+        db,
+        f"SELECT p.url, p.title, p.description, p.image, p.dwell_sec, p.visited_at, {DEVICES_SQL} AS devices "
+        f"FROM pages p WHERE {where} ORDER BY p.visited_at DESC LIMIT ?",
+        *args,
+        limit,
+    )
+    split_devices(pages)
+    known = await rows(
+        db, "SELECT DISTINCT device FROM visits WHERE device != '' ORDER BY device"
+    )
     return {
         "ok": True,
-        "pages": await rows(
-            db,
-            "SELECT url, title, description, image, dwell_sec, visited_at FROM pages ORDER BY visited_at DESC LIMIT 200",
-        ),
+        "pages": pages,
+        "next": pages[-1]["visited_at"] if len(pages) == limit else None,
+        "devices": [d["device"] for d in known],
     }
 
 
@@ -565,8 +699,6 @@ YOUTUBE_HOSTS = ("youtube.com", "m.youtube.com", "youtu.be")
 
 
 async def oembed(endpoint, url):
-    """Login-walled or JS-rendered pages: the public oEmbed endpoint returns author, text and thumbnail."""
-    # shortcut: X and YouTube only, add Bluesky/Reddit when you share those often.
     resp = await js.fetch(
         endpoint + js.encodeURIComponent(url),
         to_js(
@@ -649,8 +781,6 @@ async def enrich_one(db, row):
 
 
 async def enrich(db, limit=8):
-    import asyncio
-
     todo = await rows(
         db,
         f"SELECT id, url FROM bookmarks WHERE deleted = 0 AND enriched_at = 0 LIMIT {max(1, min(int(limit), 10))}",
