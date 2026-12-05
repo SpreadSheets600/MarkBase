@@ -74,7 +74,7 @@ Status: yes, no, n/a. Update in the same PR as the feature.
 | Cross-device history search | yes | yes | no | partial |
 | Snippets, images, files | yes | yes | partial | no |
 | Offline cache and queue | n/a | n/a | n/a | partial |
-| Today / resurfacing | no | no | no | no |
+| Today / resurfacing / reading queue | yes | yes | no | no |
 
 ## Open decisions
 

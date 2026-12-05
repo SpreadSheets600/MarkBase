@@ -7,6 +7,7 @@ import {
   FileText,
   Folder,
   History,
+  Sun,
   Inbox,
   Menu,
   Plus,
@@ -30,6 +31,7 @@ import { Collections } from "./Collections";
 import { Notes } from "./Notes";
 import { Trash } from "./Trash";
 import { History as HistoryView } from "./History";
+import { Today } from "./Today";
 import { Settings as SettingsView } from "./Settings";
 
 const INBOX = "Other bookmarks / Inbox";
@@ -191,6 +193,7 @@ function ShellInner() {
             label="Collections"
             count={folders.length}
           />
+          <Item r={{ k: "today" }} icon={Sun} label="Today" />
           <Item r={{ k: "notes" }} icon={FileText} label="Notes" />
           <Item r={{ k: "history" }} icon={History} label="History" />
           <TrashLink active={same(route, { k: "trash" })} />
@@ -250,6 +253,9 @@ function ShellInner() {
 
   let page: ReactNode;
   switch (route.k) {
+    case "today":
+      page = <Today />;
+      break;
     case "collections":
       page = <Collections go={go} onAdd={() => setAdding(true)} />;
       break;
