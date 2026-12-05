@@ -47,6 +47,10 @@ MarkBase is structured as four unified surfaces that stay in continuous two-way 
 - Create and organize quick notes synchronized across the extension popup, mobile app, and web dashboard.
 - Full-text search over bookmark titles, URLs, tags, and extracted page contents.
 
+### Keyboard
+
+`Cmd/Ctrl+K` or `/` opens search (try `in:history device:"Chrome on Linux" after:2026-01-01`), `n` adds a bookmark. Paste or drop a link, text, image or PDF anywhere on the dashboard to save it.
+
 ### 5. Polished UI & Vector Icon System
 
 - One graphite palette with a single amber accent, shared by the dashboard, extension and app from `design/tokens.json` (see [`DESIGN.md`](DESIGN.md)).

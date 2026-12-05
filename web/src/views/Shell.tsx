@@ -106,6 +106,19 @@ function ShellInner() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPalette((p) => !p);
+        return;
+      }
+      const el = e.target as HTMLElement;
+      const typing =
+        el.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        setPalette(true);
+      } else if (e.key === "n") {
+        e.preventDefault();
+        setAdding(true);
       }
     };
     window.addEventListener("keydown", h);

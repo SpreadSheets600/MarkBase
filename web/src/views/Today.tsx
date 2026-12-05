@@ -3,7 +3,7 @@ import { Check, Sun } from "lucide-react";
 import { api, type Bookmark, type Today as TodayData } from "@/lib/api";
 import { faviconOf, hostOf } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Empty, PageHeader } from "./Header";
+import { Empty, ListSkeleton, PageHeader } from "./Header";
 
 function Section({
   title,
@@ -75,6 +75,7 @@ export function Today() {
         subtitle="What to read next, what you forgot you saved, and what you read this week."
         icon={<Sun className="size-5 text-muted" />}
       />
+      {!data && <ListSkeleton rows={4} />}
       {empty && (
         <Empty
           title="Nothing here yet"

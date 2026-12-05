@@ -20,9 +20,14 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Verify Python syntax
+      - name: Lint and format check
         run: |
-          python3 -m py_compile api/src/main.py api/src/sync.py
+          pip install ruff pytest
+          ruff format --check api
+          ruff check --select F,I api
+
+      - name: Run API tests
+        run: pytest api/tests -q
 
   # ── 2. Web Dashboard ───────────────────────────────────────────────────
   web:

@@ -12,7 +12,7 @@ import { mdToHtml } from "@/lib/markdown";
 import { faviconOf, hostOf } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Empty, PageHeader } from "./Header";
+import { Empty, ListSkeleton, PageHeader } from "./Header";
 
 const ago = (t: number) => {
   const m = Math.round((Date.now() - t) / 60000);
@@ -193,7 +193,9 @@ export function History() {
           ))}
         </div>
       )}
-      {pages === null ? null : pages.length === 0 ? (
+      {pages === null ? (
+        <ListSkeleton />
+      ) : pages.length === 0 ? (
         <Empty
           title="Nothing remembered yet"
           body="Turn on Smart history in the browser extension. It saves readable content from pages you stay on, and skips quick visits and private sites."
