@@ -19,24 +19,42 @@ async function armAlarm() {
   });
 }
 
-const INBOX = "Other bookmarks / Inbox";
+const MAX_MENU_FOLDERS = 40;
+const DEFAULT_INBOX = "Other bookmarks / Inbox";
 
 chrome.runtime.onInstalled.addListener(() => {
   armAlarm();
   syncNow("install");
-  const menu = (id, title, contexts) =>
-    chrome.contextMenus.create({ id, title, contexts });
-  chrome.contextMenus.removeAll(() => {
-    menu("save-link", "Save link to MarkBase", ["link"]);
-    menu("save-page", "Save page to MarkBase", ["page"]);
-    menu("save-selection", "Save selection as note", ["selection"]);
-  });
+  buildMenus();
 });
+
+// Page and link entries get a submenu: the Inbox first, then every folder seen
+// in the library cache, so a save can be sorted in one click.
+async function buildMenus() {
+  const { libCache = [] } = await chrome.storage.local.get("libCache");
+  const { inboxFolder } = await getConfig();
+  const folders = [...new Set(libCache.map((b) => b.folder_path).filter(Boolean))]
+    .filter((f) => f !== inboxFolder)
+    .sort()
+    .slice(0, MAX_MENU_FOLDERS);
+  const menu = (id, title, contexts, parentId) =>
+    chrome.contextMenus.create({ id, title, contexts, parentId });
+  await chrome.contextMenus.removeAll();
+  for (const [kind, title, ctx] of [
+    ["link", "Save link to MarkBase", "link"],
+    ["page", "Save page to MarkBase", "page"],
+  ]) {
+    menu(`save-${kind}`, title, [ctx]);
+    menu(`save-${kind}::`, `Inbox (${inboxFolder})`, [ctx], `save-${kind}`);
+    for (const f of folders) menu(`save-${kind}::${f}`, f, [ctx], `save-${kind}`);
+  }
+  menu("save-selection", "Save selection as note", ["selection"]);
+}
 
 // Saves straight to the Inbox via the API (the server fills title and page text),
 // then pulls it into this browser. Badge shows the result without a popup.
-async function quickSave(kind, url, selection, pageTitle) {
-  const { endpoint, token } = await getConfig();
+async function quickSave(kind, url, selection, pageTitle, folder) {
+  const { endpoint, token, inboxFolder } = await getConfig();
   const flash = (text, color) => {
     chrome.action.setBadgeBackgroundColor({ color });
     chrome.action.setBadgeText({ text });
@@ -46,7 +64,7 @@ async function quickSave(kind, url, selection, pageTitle) {
   const body =
     kind === "note"
       ? { title: (pageTitle || url).slice(0, 120), body: `${selection}\n\nSource: ${url}` }
-      : { url, folder_path: INBOX };
+      : { url, folder_path: folder || inboxFolder };
   const res = await fetch(`${endpoint}/v1/${kind === "note" ? "notes" : "bookmarks"}`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -60,7 +78,8 @@ async function quickSave(kind, url, selection, pageTitle) {
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === "save-selection")
     return quickSave("note", info.pageUrl, info.selectionText, tab?.title);
-  quickSave("bookmark", info.linkUrl || info.pageUrl);
+  const folder = String(info.menuItemId).split("::").slice(1).join("::");
+  quickSave("bookmark", info.linkUrl || info.pageUrl, null, null, folder);
 });
 
 chrome.commands.onCommand.addListener(async (cmd) => {
@@ -69,11 +88,13 @@ chrome.commands.onCommand.addListener(async (cmd) => {
   if (tab?.url) quickSave("bookmark", tab.url);
 });
 chrome.runtime.onStartup.addListener(() => {
+  buildMenus();
   armAlarm();
   syncNow("startup");
 });
 chrome.storage.onChanged.addListener((ch) => {
   if (ch.syncMinutes) armAlarm();
+  if (ch.libCache || ch.inboxFolder) buildMenus();
 });
 
 let bookmarkTimer = null;
@@ -110,12 +131,14 @@ async function getConfig() {
     "token",
     "ignoredFolders",
     "autosync",
+    "inboxFolder",
   ]);
   return {
     endpoint: (c.endpoint || DEFAULT_ENDPOINT).trim().replace(/\/+$/, ""),
     token: (c.token || "").trim(),
     ignoredFolders: Array.isArray(c.ignoredFolders) ? c.ignoredFolders : [],
     autosync: c.autosync !== false,
+    inboxFolder: (c.inboxFolder || "").trim() || DEFAULT_INBOX,
   };
 }
 
