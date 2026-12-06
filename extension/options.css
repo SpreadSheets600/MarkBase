@@ -8,6 +8,9 @@ body {
   display: flex;
   justify-content: center;
   align-items: flex-start;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
   padding: 40px 16px;
   background: #09090b;
   font-family:
@@ -33,4 +36,29 @@ html[data-theme="light"] iframe {
   border-color: #e4e4e7;
   background: #ffffff;
   box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.2);
+}
+
+#inbox {
+  width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #a1a1aa;
+  font-size: 13px;
+}
+#inbox input {
+  padding: 8px 10px;
+  border: 1px solid #27272a;
+  border-radius: 8px;
+  background: #09090b;
+  color: #fafafa;
+  font: inherit;
+}
+#inbox small {
+  font-size: 12px;
+}
+html[data-theme="light"] #inbox input {
+  border-color: #e4e4e7;
+  background: #fff;
+  color: #18181b;
 }
