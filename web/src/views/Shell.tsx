@@ -11,7 +11,6 @@ import {
   Plus,
   Search,
   Settings,
-  Sun,
   Trash2,
 } from "lucide-react";
 import { DashboardShell } from "@/components/block/dashboard-shell";
@@ -20,6 +19,7 @@ import { parse, useRoute, href, type Route } from "@/lib/route";
 import { useStore } from "@/lib/store";
 import { folderShort } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { setPrefs, usePrefs } from "@/lib/prefs";
 import { SelectionProvider, useDropTarget } from "@/lib/select";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -39,7 +39,6 @@ import { Collections } from "./Collections";
 import { Notes } from "./Notes";
 import { Trash } from "./Trash";
 import { History as HistoryView } from "./History";
-import { Today } from "./Today";
 import { Settings as SettingsView } from "./Settings";
 
 const idOf = (r: Route) => (r.k === "folder" ? `folder:${r.name}` : r.k);
@@ -98,6 +97,7 @@ export function Shell() {
 }
 
 function ShellInner() {
+  const prefs = usePrefs();
   const { session, bookmarks, folders, inbox, logout } = useStore();
   const [route, go] = useRoute();
   const [palette, setPalette] = useState(false);
@@ -149,9 +149,6 @@ function ShellInner() {
   let title = "All bookmarks";
   let page: ReactNode = <Bookmarks onAdd={add} />;
   switch (route.k) {
-    case "today":
-      [title, page] = ["Today", <Today />];
-      break;
     case "collections":
       [title, page] = ["Collections", <Collections go={go} />];
       break;
@@ -177,6 +174,10 @@ function ShellInner() {
     <>
       <DashboardShell
         className="h-dvh"
+        sidebarWidth={prefs.sidebarWidth}
+        onSidebarWidthChange={(sidebarWidth) => setPrefs({ sidebarWidth })}
+        sidebarCollapsed={!prefs.sidebar}
+        onSidebarCollapsedChange={(collapsed) => setPrefs({ sidebar: !collapsed })}
         brand={{
           name: "MarkBase",
           description: session?.email || "Your library",
@@ -194,7 +195,6 @@ function ShellInner() {
                 bookmarks?.filter((b) => b.folder_path === inbox).length,
               ),
               nav({ k: "collections" }, "Collections", Folder, folders.length),
-              nav({ k: "today" }, "Today", Sun),
               nav({ k: "notes" }, "Notes", FileText),
               nav({ k: "history" }, "History", History),
               nav({ k: "trash" }, "Trash", Trash2),

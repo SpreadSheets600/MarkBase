@@ -105,12 +105,6 @@ class Default(WorkerEntrypoint):
             return reply(await sync.set_state(db, data.get("ids"), 0))
         if route == ("POST", "/v1/bookmarks/purge"):
             return reply(await sync.purge(db, data.get("ids")))
-        if route == ("POST", "/v1/bookmarks/read"):
-            return reply(
-                await sync.set_read(db, data.get("ids"), data.get("read", True))
-            )
-        if route == ("GET", "/v1/today"):
-            return reply(await sync.today(db))
         if route == ("POST", "/v1/bookmarks/update"):
             return reply(await sync.update_bookmark(db, data))
         if route == ("POST", "/v1/bookmarks/move"):

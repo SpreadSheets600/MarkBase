@@ -5,7 +5,7 @@ import { api, exportHtml, parseBookmarksHtml, type HistorySettings } from "@/lib
 import { useStore } from "@/lib/store";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,9 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card className="mb-5 gap-0 py-0">
-      <CardHeader className="border-b py-3">
-        <CardTitle className="text-sm">{title}</CardTitle>
-      </CardHeader>
+      <h2 className="border-b px-4 py-3 text-sm font-medium">{title}</h2>
       <CardContent className="divide-y px-0">{children}</CardContent>
     </Card>
   );

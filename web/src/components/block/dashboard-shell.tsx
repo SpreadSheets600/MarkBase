@@ -5,7 +5,7 @@ import {
   Tabs as TabsPrimitive,
 } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Check, ChevronDown, Menu, X } from "lucide-react";
+import { Check, ChevronDown, Menu, PanelLeft, X } from "lucide-react";
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { createContext, createElement, memo, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentProps, CSSProperties, ElementType, FocusEvent, KeyboardEvent, PointerEvent, ReactNode, Ref, RefObject } from "react";
@@ -400,6 +400,8 @@ export type DashboardShellProps = Omit<ComponentProps<"div">, "title" | "childre
   onSidebarWidthChange?: (width: number) => void;
   minSidebarWidth?: number;
   maxSidebarWidth?: number;
+  sidebarCollapsed?: boolean;
+  onSidebarCollapsedChange?: (collapsed: boolean) => void;
   navigationLabel?: string;
   linkComponent?: ElementType;
 };
@@ -463,6 +465,8 @@ export function DashboardShell({
   onSidebarWidthChange,
   minSidebarWidth = 180,
   maxSidebarWidth = 400,
+  sidebarCollapsed,
+  onSidebarCollapsedChange,
   navigationLabel = "Navigation",
   linkComponent = "a",
   className,
@@ -485,6 +489,7 @@ export function DashboardShell({
   const [activeItem, setActiveItem] = useControllableState(activeItemId, defaultActiveItemId ?? navigation[0]?.items[0]?.id, onActiveItemChange);
   const [activeTab, setActiveTab] = useControllableState(tab, defaultTab ?? tabs?.[0]?.value ?? "", onTabChange);
   const [committedWidth, setCommittedWidth] = useControllableState(sidebarWidth, defaultSidebarWidth, onSidebarWidthChange);
+  const [collapsed, setCollapsed] = useControllableState(sidebarCollapsed, false, onSidebarCollapsedChange);
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const shownTab = useRef(activeTab);
@@ -600,6 +605,17 @@ export function DashboardShell({
           >
             <Menu aria-hidden />
           </DashboardButton>
+          <DashboardButton
+            variant="ghost"
+            size="icon"
+            className="hidden @2xl/dashboard-shell:inline-flex"
+            aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
+            aria-controls={sidebarId}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            <PanelLeft aria-hidden />
+          </DashboardButton>
           <Heading id={titleId} className="truncate text-base font-medium leading-none tracking-normal">
             {title}
           </Heading>
@@ -648,7 +664,10 @@ export function DashboardShell({
         >
           <aside
             id={sidebarId}
-            className="relative hidden w-(--obsidian-dashboard-shell-sidebar-width) shrink-0 flex-col border-r border-(--obsidian-dashboard-shell-border) bg-(--obsidian-dashboard-shell-sidebar) @2xl/dashboard-shell:flex"
+            className={cn(
+              "relative hidden w-(--obsidian-dashboard-shell-sidebar-width) shrink-0 flex-col border-r border-(--obsidian-dashboard-shell-border) bg-(--obsidian-dashboard-shell-sidebar)",
+              !collapsed && "@2xl/dashboard-shell:flex",
+            )}
           >
             <SidebarContent {...sidebarProps} onSelect={selectItem} />
             <div

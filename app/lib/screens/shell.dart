@@ -11,7 +11,6 @@ import 'history_screen.dart';
 import 'library_screen.dart';
 import 'notes_screen.dart';
 import 'settings_screen.dart';
-import 'today_screen.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -42,7 +41,6 @@ class _ShellState extends State<Shell> {
     final tabs = <(IconData, IconData, String)>[
       (Icons.bookmark_border_rounded, Icons.bookmark_rounded, 'Bookmarks'),
       (Icons.folder_outlined, Icons.folder_rounded, 'Collections'),
-      (Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Today'),
       (Icons.sticky_note_2_outlined, Icons.sticky_note_2_rounded, 'Notes'),
       (Icons.history_rounded, Icons.history_rounded, 'History'),
       (Icons.settings_outlined, Icons.settings_rounded, 'Settings'),
@@ -54,7 +52,6 @@ class _ShellState extends State<Shell> {
         IndexedStack(index: _tab, children: [
           const LibraryScreen(),
           CollectionsScreen(onOpen: () => setState(() => _tab = 0)),
-          const TodayScreen(),
           const NotesScreen(),
           const HistoryScreen(),
           const SettingsScreen(embedded: true),
@@ -83,7 +80,7 @@ class _ShellState extends State<Shell> {
                         onTap: () { HapticFeedback.selectionClick(); setState(() => _tab = i); },
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
-                          width: 42, height: 42,
+                          width: 46, height: 42,
                           decoration: BoxDecoration(color: _tab == i ? c.muted : Colors.transparent, borderRadius: BorderRadius.circular(30)),
                           child: Icon(_tab == i ? t.$2 : t.$1, size: 21, color: _tab == i ? scheme.foreground : scheme.mutedForeground),
                         ),

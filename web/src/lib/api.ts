@@ -48,17 +48,6 @@ export type PageInfo = {
   words: number;
   retention_days: number;
 };
-export type Today = {
-  queue: Bookmark[];
-  resurface: Bookmark[];
-  recent: Page[];
-  week: {
-    visits: number;
-    by_device: { device: string; visits: number; dwell_sec: number }[];
-    top_hosts: { host: string; visits: number }[];
-  };
-  duplicates: { url: string; copies: number }[];
-};
 export type Folder = { name: string; short: string; count: number };
 
 export class AuthError extends Error {}
@@ -153,9 +142,6 @@ export const api = {
     if (!res.ok) throw new Error(`Upload failed (${res.status})`);
     return (await res.json()) as { id: string; url: string };
   },
-  today: () => call<Today>("/v1/today"),
-  markRead: (ids: string[], read = true) =>
-    call("/v1/bookmarks/read", { method: "POST", json: { ids, read } }),
   enrich: () =>
     call<{ done: number; remaining: number }>("/v1/enrich", {
       method: "POST",

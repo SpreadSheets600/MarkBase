@@ -5,6 +5,8 @@ type Prefs = {
   cols: 2 | 3 | 4;
   theme: "auto" | "light" | "dark";
   density: "comfortable" | "compact";
+  sidebar: boolean;
+  sidebarWidth: number;
 };
 const KEY = "markbase_prefs";
 const DEFAULTS: Prefs = {
@@ -12,6 +14,8 @@ const DEFAULTS: Prefs = {
   cols: 4,
   theme: "auto",
   density: "comfortable",
+  sidebar: true,
+  sidebarWidth: 260,
 };
 const read = (): Prefs => {
   try {
