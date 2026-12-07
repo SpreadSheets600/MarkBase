@@ -5,6 +5,42 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../library.dart';
 import '../widgets.dart';
 
+void _actions(BuildContext context, String path) {
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+          leading: const Icon(Icons.edit_outlined),
+          title: const Text('Rename'),
+          onTap: () { Navigator.pop(ctx); _rename(context, path); },
+        ),
+        ListTile(
+          leading: const Icon(Icons.delete_outline_rounded),
+          title: const Text('Move to trash'),
+          onTap: () { Navigator.pop(ctx); library.deleteFolder(path); },
+        ),
+      ]),
+    ),
+  );
+}
+
+Future<void> _rename(BuildContext context, String path) async {
+  final ctl = TextEditingController(text: path);
+  final name = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Rename collection'),
+      content: TextField(controller: ctl, autofocus: true),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('Rename')),
+      ],
+    ),
+  );
+  if (name != null && name.isNotEmpty && name != path) await library.renameFolder(path, name);
+}
+
 class CollectionsScreen extends StatelessWidget {
   const CollectionsScreen({super.key, required this.onOpen});
   final VoidCallback onOpen;
@@ -45,7 +81,12 @@ class CollectionsScreen extends StatelessWidget {
                   itemCount: folders.length,
                   itemBuilder: (_, i) {
                     final e = folders.entries.elementAt(i);
-                    return FolderTile(name: e.key, count: e.value, onTap: () { library.folder.value = e.key; onOpen(); });
+                    return FolderTile(
+                      name: e.key,
+                      count: e.value,
+                      onTap: () { library.folder.value = e.key; onOpen(); },
+                      onLongPress: () => _actions(context, e.key),
+                    );
                   },
                 ),
               ),

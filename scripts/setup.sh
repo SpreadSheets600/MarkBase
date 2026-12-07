@@ -34,6 +34,11 @@ else
 	echo "SYNC_TOKEN already set."
 fi
 
+if ! npx wrangler secret list 2>/dev/null | grep -q ALLOWED_EMAILS; then
+	read -rp "Google account(s) allowed to sign in (comma separated): " EMAILS
+	echo "$EMAILS" | npx wrangler secret put ALLOWED_EMAILS
+fi
+
 # Deploy
 "$0" >/dev/null 2>&1 || true
 ./deploy.sh

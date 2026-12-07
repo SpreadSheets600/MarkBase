@@ -110,6 +110,13 @@ export const api = {
     call("/v1/bookmarks/purge", { method: "POST", json: { ids } }),
   move: (ids: string[], folder_path: string) =>
     call("/v1/bookmarks/move", { method: "POST", json: { ids, folder_path } }),
+  renameFolder: (from: string, to: string) =>
+    call("/v1/folders/rename", { method: "POST", json: { from, to } }),
+  deleteFolder: (path: string) =>
+    call("/v1/folders/delete", { method: "POST", json: { path } }),
+  settings: () => call<{ inbox: string }>("/v1/settings"),
+  saveSettings: (s: { inbox: string }) =>
+    call<{ inbox: string }>("/v1/settings", { method: "POST", json: s }),
   notes: () => call<{ notes: Note[] }>("/v1/notes").then((r) => r.notes),
   saveNote: (n: Partial<Note>) =>
     call<{ id: string }>("/v1/notes", { method: "POST", json: n }),

@@ -9,6 +9,7 @@ class LibraryStore extends ChangeNotifier {
 
   List<Bookmark> bookmarks = [];
   List<Note> notes = [];
+  String inbox = 'Other bookmarks / Inbox';
   String phase = 'idle'; // idle | loading | ok | error | unconfigured
   String error = '';
 
@@ -79,6 +80,7 @@ class LibraryStore extends ChangeNotifier {
     }
     try {
       bookmarks = await _api.fetchBookmarks();
+      inbox = await _api.inbox();
       phase = 'ok';
       error = '';
     } on ApiException catch (e) {
@@ -130,6 +132,16 @@ class LibraryStore extends ChangeNotifier {
 
   Future<void> edit(Bookmark b, String url, String title, String folder) async {
     await _api.updateBookmark(b.id, url, title, folder);
+    await refresh();
+  }
+
+  Future<void> renameFolder(String from, String to) async {
+    await _api.renameFolder(from, to);
+    await refresh();
+  }
+
+  Future<void> deleteFolder(String path) async {
+    await _api.deleteFolder(path);
     await refresh();
   }
 

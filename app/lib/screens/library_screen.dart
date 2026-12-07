@@ -129,9 +129,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   _Pill(
                     label: 'Inbox',
                     icon: Icons.inbox_rounded,
-                    count: library.bookmarks.where((b) => b.folder == inboxFolder).length,
-                    on: folder == inboxFolder,
-                    onTap: () => library.folder.value = inboxFolder,
+                    count: library.bookmarks.where((b) => b.folder == library.inbox).length,
+                    on: folder == library.inbox,
+                    onTap: () => library.folder.value = library.inbox,
                   ),
                   const Spacer(),
                   IconButton(
@@ -140,7 +140,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     onPressed: () => library.setCompact(!library.compact.value),
                   ),
                 ]),
-                if (folder.isNotEmpty && folder != inboxFolder) ...[
+                if (folder.isNotEmpty && folder != library.inbox) ...[
                   const SizedBox(height: 12),
                   Align(
                     alignment: Alignment.centerLeft,
@@ -242,7 +242,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
 }
 
 /// Same folder the share sheet, extension and dashboard save into.
-const inboxFolder = 'Other bookmarks / Inbox';
 
 /// Filter pill matching the dashboard's nav-row look (active = white/7% fill).
 class _Pill extends StatelessWidget {

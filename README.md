@@ -39,6 +39,8 @@ MarkBase is structured as four unified surfaces that stay in continuous two-way 
 
 ### 3. Google OAuth 2.0 & Session Bridging
 
+Only the Google accounts listed in the `ALLOWED_EMAILS` secret (comma separated) can sign in: `npx wrangler secret put ALLOWED_EMAILS`.
+
 - Sign in with Google on the web dashboard (`resonant-gizmo-488415-b0`).
 - The extension automatically picks up your dashboard session via [`extension/session-bridge.js`](extension/session-bridge.js), meaning you sign in with Google once and all surfaces connect.
 
@@ -70,7 +72,7 @@ All authenticated endpoints require an `Authorization: Bearer <token_or_jwt>` he
 | `/v1/health`            | `GET`                     | Healthcheck and timestamp probe                        |
 | `/v1/auth/google`       | `POST`                    | Google ID token verification & session exchange        |
 | `/v1/changes`           | `POST`                    | Push local bookmark changes & receive remote delta     |
-| `/v1/bookmarks`         | `GET` / `POST` / `DELETE` | List, add, or wipe bookmarks                           |
+| `/v1/bookmarks`         | `GET` / `POST`            | List or add bookmarks (no folder: the Inbox)           |
 | `/v1/bookmarks/trash`   | `POST`                    | Soft-delete / trash bookmarks                          |
 | `/v1/bookmarks/restore` | `POST`                    | Restore bookmarks from trash                           |
 | `/v1/bookmarks/purge`   | `POST`                    | Permanently delete bookmarks                           |
@@ -78,6 +80,9 @@ All authenticated endpoints require an `Authorization: Bearer <token_or_jwt>` he
 | `/v1/search?q=...`      | `GET`                     | Ranked FTS5 search; filters `in:` `device:` `tag:` `before:` `after:` |
 | `/v1/notes`             | `GET` / `POST` / `DELETE` | Manage synchronized notes                              |
 | `/v1/today`            | `GET`                     | Reading queue, resurfaced saves, weekly stats, duplicates |
+| `/v1/folders/rename`    | `POST`                    | Rename a collection and its subfolders (`from`, `to`)  |
+| `/v1/folders/delete`    | `POST`                    | Move a collection and its subfolders to trash          |
+| `/v1/settings`          | `GET` / `POST`            | Shared settings (`inbox` folder)                       |
 | `/v1/bookmarks/read`   | `POST`                    | Mark bookmarks read or unread                          |
 | `/v1/files`             | `POST`                    | Upload an image or PDF (KV, 10 MB); read back at `GET /v1/files/<id>` |
 | `/v1/clip`              | `POST`                    | Ingest extracted page contents & dwell history         |

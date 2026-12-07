@@ -105,6 +105,7 @@ VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, 0)
 ON CONFLICT(id) DO UPDATE SET
     title = excluded.title, sort_index = excluded.sort_index,
     synced_at = excluded.synced_at, updated_at = excluded.updated_at, deleted = 0
+WHERE bookmarks.updated_at <= ?
 """
 
 
@@ -112,8 +113,12 @@ async def changes(db, data):
     await migrate_ids(db)
     now = now_ms()
     cursor = to_int(data.get("cursor"))
+    upserts = (data.get("upserts") or [])[:MAX_CHANGES]
+    moved = {clip(i.get("url"), 2048).strip() for i in upserts}
     stmts = []
-    for item in (data.get("upserts") or [])[:MAX_CHANGES]:
+    # A client write only lands if the row has not changed since that client's
+    # last sync; otherwise the server copy wins and comes back in the feed.
+    for item in upserts:
         url = clip(item.get("url"), 2048).strip()
         if not url:
             continue
@@ -128,6 +133,7 @@ async def changes(db, data):
                 to_int(item.get("date_added")),
                 now,
                 now,
+                cursor,
             )
         )
     for item in (data.get("deletes") or [])[:MAX_CHANGES]:
@@ -136,19 +142,61 @@ async def changes(db, data):
             continue
         stmts.append(
             db.prepare(
-                "UPDATE bookmarks SET deleted = 1, updated_at = ? WHERE id = ? AND deleted = 0"
-            ).bind(now, key_of(clip(item.get("folder_path"), 512), url))
+                "UPDATE bookmarks SET deleted = ?, updated_at = ? WHERE id = ? AND deleted = 0 AND updated_at <= ?"
+            ).bind(
+                3 if url in moved else 1,
+                now,
+                key_of(clip(item.get("folder_path"), 512), url),
+                cursor,
+            )
         )
     await run_batch(db, stmts)
 
-    where = "updated_at > ?" if cursor else "deleted = 0"
-    args = (cursor,) if cursor else ()
     out = await rows(
         db,
-        f"SELECT id, title, url, folder_path, sort_index, date_added, (deleted > 0) AS deleted, updated_at FROM bookmarks WHERE {where} AND deleted != 2 ORDER BY updated_at LIMIT {MAX_CHANGES}",
-        *args,
+        "SELECT id, title, url, folder_path, sort_index, date_added, (deleted > 0) AS deleted, updated_at "
+        "FROM bookmarks WHERE updated_at > ? AND deleted != 2 ORDER BY updated_at",
+        cursor,
     )
     return {"ok": True, "cursor": now, "changes": out}
+
+
+def in_folder(path):
+    return "(folder_path = ? OR substr(folder_path, 1, ?) = ?)", (
+        path,
+        len(path) + 3,
+        path + " / ",
+    )
+
+
+async def rename_folder(db, old, new):
+    old, new = clip(old, 512).strip(), clip(new, 512).strip()
+    if not old or not new:
+        return {"error": "both folder paths are required"}, 400
+    cond, args = in_folder(old)
+    found = await rows(
+        db, f"SELECT id, folder_path FROM bookmarks WHERE deleted = 0 AND {cond}", *args
+    )
+    by_target = {}
+    for r in found:
+        by_target.setdefault(new + r["folder_path"][len(old) :], []).append(r["id"])
+    for folder, ids in by_target.items():
+        await move(db, ids, folder)
+    return {"ok": True, "count": len(found)}, 200
+
+
+async def delete_folder(db, path):
+    path = clip(path, 512).strip()
+    if not path:
+        return {"error": "folder path is required"}, 400
+    cond, args = in_folder(path)
+    found = await rows(
+        db, f"SELECT id FROM bookmarks WHERE deleted = 0 AND {cond}", *args
+    )
+    ids = [r["id"] for r in found]
+    for i in range(0, len(ids), 500):
+        await set_state(db, ids[i : i + 500], 1)
+    return {"ok": True, "count": len(ids)}, 200
 
 
 async def list_bookmarks(db, trash=False):
@@ -168,7 +216,7 @@ async def add_bookmark(db, data):
     if not re.match(r"^https?://", url):
         return {"error": "a valid http(s) url is required"}, 400
     url = canonical(url)
-    folder = clip(data.get("folder_path"), 512) or "Bookmarks bar"
+    folder = clip(data.get("folder_path"), 512) or (await get_settings(db))["inbox"]
     title = clip(data.get("title"), 512) or url
     now = now_ms()
     await (
@@ -179,6 +227,7 @@ async def add_bookmark(db, data):
             url,
             folder,
             0,
+            now,
             now,
             now,
             now,
@@ -326,21 +375,38 @@ async def set_read(db, ids, read):
     return {"ok": True, "count": len(ids)}
 
 
+async def get_settings(db):
+    saved = await rows(db, "SELECT value FROM meta WHERE key = 'settings'")
+    stored = json.loads(saved[0]["value"]) if saved else {}
+    return {"ok": True, "inbox": stored.get("inbox") or INBOX}
+
+
+async def set_settings(db, data):
+    inbox = clip(data.get("inbox"), 512).strip() or INBOX
+    await (
+        db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('settings', ?)")
+        .bind(json.dumps({"inbox": inbox}))
+        .run()
+    )
+    return {"ok": True, "inbox": inbox}
+
+
 async def today(db):
     now = now_ms()
+    inbox = (await get_settings(db))["inbox"]
     week = now - 7 * DAY_MS
     words = "((length(content) - length(replace(content, ' ', '')) + 1) / 200 + 1)"
     queue = await rows(
         db,
         f"SELECT {LIST_COLS}, {words} AS minutes FROM bookmarks "
         "WHERE deleted = 0 AND read_at = 0 AND folder_path = ? ORDER BY date_added DESC LIMIT 20",
-        INBOX,
+        inbox,
     )
     resurface = await rows(
         db,
         f"SELECT {LIST_COLS} FROM bookmarks WHERE deleted = 0 AND read_at = 0 "
         "AND folder_path != ? AND date_added > 0 AND date_added < ? ORDER BY random() LIMIT 6",
-        INBOX,
+        inbox,
         now - 30 * DAY_MS,
     )
     recent = await rows(
