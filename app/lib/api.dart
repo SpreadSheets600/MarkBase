@@ -137,8 +137,6 @@ class MarkBaseApi {
     return _pageList((await _req('GET', '/v1/search?q=${Uri.encodeComponent(query)}'))['pages']);
   }
   List<PageEntry> _pageList(Object? j) => (j as List? ?? []).map((e) => PageEntry.fromJson(e as Map<String, dynamic>)).toList();
-  Future<Map<String, dynamic>> today() => _req('GET', '/v1/today');
-  Future<void> markRead(List<String> ids) => _req('POST', '/v1/bookmarks/read', {'ids': ids, 'read': true});
   Future<PageInfo> pageInfo(String url) async => PageInfo.fromJson(await _req('GET', '/v1/page?url=${Uri.encodeComponent(url)}'));
   Future<void> forgetPage(String url) => _req('DELETE', '/v1/pages?url=${Uri.encodeComponent(url)}');
   Future<void> addBookmark(String url, String title, String folder) =>

@@ -6,7 +6,6 @@ import {
   History,
   Plus,
   Settings,
-  Sun,
   Trash2,
 } from "lucide-react";
 import { api, type Bookmark, type Note, type Page } from "@/lib/api";
@@ -95,7 +94,6 @@ export function Palette({
             </CommandItem>
             {(
               [
-                ["today", "Today", Sun],
                 ["collections", "Collections", FolderOpen],
                 ["notes", "Notes", FileText],
                 ["history", "History", History],

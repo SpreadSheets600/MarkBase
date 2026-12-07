@@ -79,11 +79,9 @@ All authenticated endpoints require an `Authorization: Bearer <token_or_jwt>` he
 | `/v1/bookmarks/move`    | `POST`                    | Move bookmarks to a folder                             |
 | `/v1/search?q=...`      | `GET`                     | Ranked FTS5 search; filters `in:` `device:` `tag:` `before:` `after:` |
 | `/v1/notes`             | `GET` / `POST` / `DELETE` | Manage synchronized notes                              |
-| `/v1/today`            | `GET`                     | Reading queue, resurfaced saves, weekly stats, duplicates |
 | `/v1/folders/rename`    | `POST`                    | Rename a collection and its subfolders (`from`, `to`)  |
 | `/v1/folders/delete`    | `POST`                    | Move a collection and its subfolders to trash          |
 | `/v1/settings`          | `GET` / `POST`            | Shared settings (`inbox` folder)                       |
-| `/v1/bookmarks/read`   | `POST`                    | Mark bookmarks read or unread                          |
 | `/v1/files`             | `POST`                    | Upload an image or PDF (KV, 10 MB); read back at `GET /v1/files/<id>` |
 | `/v1/clip`              | `POST`                    | Ingest extracted page contents & dwell history         |
 | `/v1/page?url=...`      | `GET`                     | Retrieve bookmark, content, and history info for a URL |

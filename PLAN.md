@@ -36,7 +36,6 @@ Rules for all work below:
 
 ## Phase 4: Reasons to open it daily
 
-- "Today" view: resurfaced old saves, unread queue, what you read on other devices.
 - Reading queue: unread/read state, reading-time estimate, Read later lane.
 - Auto-tags and suggested collections from page content; duplicate and dead-link detection.
 - Weekly stats: reading by topic and device.
@@ -75,7 +74,6 @@ Status: yes, no, n/a. Update in the same PR as the feature.
 | Cross-device history search | yes | yes | no | yes |
 | Snippets, images, files | yes | yes | partial | no |
 | Offline cache and queue | n/a | n/a | n/a | partial (cached library, no edit queue) |
-| Today / resurfacing / reading queue | yes | yes | no | yes |
 
 ## Open decisions
 
