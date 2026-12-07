@@ -5,7 +5,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api.dart';
 import '../library.dart';
 import '../theme_controller.dart';
-import '../tokens.dart';
 import 'trash_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
