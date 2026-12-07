@@ -105,13 +105,13 @@ export function PopupApp() {
   if (!s.token)
     return (
       <div className="grid h-[540px] w-[380px] place-items-center p-6 text-center">
-        <div className="grid gap-3">
-          <Logo size={28} />
-          <p className="font-medium">Connect this browser</p>
-          <p className="text-sm text-muted-foreground">
+        <div className="grid max-w-72 justify-items-center gap-3">
+          <Logo size={32} />
+          <p className="text-lg font-medium">Connect this browser</p>
+          <p className="mb-2 text-sm text-muted-foreground">
             Sign in on the MarkBase dashboard and this browser starts syncing.
           </p>
-          <Button onClick={() => chrome.tabs.create({ url: `${s.endpoint}/?auth=google` })}>
+          <Button className="w-full" onClick={() => chrome.tabs.create({ url: `${s.endpoint}/?auth=google` })}>
             Sign in with Google
           </Button>
         </div>
