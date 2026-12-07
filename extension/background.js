@@ -22,7 +22,8 @@ async function armAlarm() {
 const MAX_MENU_FOLDERS = 40;
 const DEFAULT_INBOX = "Other bookmarks / Inbox";
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason === "update") await chrome.storage.local.remove("known");
   armAlarm();
   syncNow("install");
   buildMenus();
@@ -368,7 +369,10 @@ async function doSync(reason) {
     const after = applied ? await snapshot() : local;
     const nextKnown = {};
     for (const [k, b] of after) nextKnown[k] = b.title;
+    for (const u of upserts.slice(MAX_PAYLOAD)) delete nextKnown[keyOf(u.folder_path, u.url)];
+    for (const d of deletes.slice(MAX_PAYLOAD)) nextKnown[keyOf(d.folder_path, d.url)] = known[keyOf(d.folder_path, d.url)];
     await chrome.storage.local.set({ cursor: body.cursor, known: nextKnown });
+    if (upserts.length > MAX_PAYLOAD || deletes.length > MAX_PAYLOAD) scheduleBookmarkSync(1000);
 
     retryAttempt = 0;
     await chrome.alarms.clear("markbase-retry");
@@ -675,16 +679,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
     if (t) patch.token = t;
     if (e) patch.endpoint = e;
-    if (Object.keys(patch).length) {
-      chrome.storage.local
-        .set(patch)
-        .then(() => {
-          if (t) {
-            retryAttempt = 0;
-            syncNow("auth");
-          }
-        });
-    }
+    chrome.storage.local.get(["token", "endpoint"]).then((prev) => {
+      if ((t && t !== prev.token) || (e && e !== prev.endpoint)) {
+        patch.cursor = 0;
+        patch.known = null;
+      }
+      if (!Object.keys(patch).length) return;
+      return chrome.storage.local.set(patch).then(() => {
+        if (t) {
+          retryAttempt = 0;
+          syncNow("auth");
+        }
+      });
+    });
     sendResponse({ done: true });
     return false;
   }

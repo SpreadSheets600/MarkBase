@@ -90,6 +90,18 @@ def test_fresh_client_does_not_overwrite_edits_or_resurrect_trash():
     assert sent["https://b.dev/"]["deleted"] == 1
 
 
+def test_browser_reuploads_a_bookmark_that_was_purged():
+    db = D1()
+    push(db, 0, [bm("https://a.dev", "A")])
+    a = sync.key_of("Bar", "https://a.dev/")
+    asyncio.run(sync.set_state(db, [a], 1))
+    asyncio.run(sync.purge(db, [a]))
+
+    push(db, 0, [bm("https://a.dev", "A again")])
+
+    assert live(db) == {("Bar", "https://a.dev/"): "A again"}
+
+
 def test_client_edit_lands_when_row_unchanged_since_its_cursor():
     db = D1()
     cursor = push(db, 0, [bm("https://a.dev", "A")])["cursor"]

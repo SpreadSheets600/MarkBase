@@ -113,7 +113,7 @@ VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, 0)
 ON CONFLICT(id) DO UPDATE SET
     title = excluded.title, sort_index = excluded.sort_index,
     synced_at = excluded.synced_at, updated_at = excluded.updated_at, deleted = 0
-WHERE bookmarks.updated_at <= ?
+WHERE bookmarks.updated_at <= ? OR bookmarks.deleted = 2
 """
 
 

@@ -426,7 +426,7 @@ function SettingsTab({ s, set }: { s: Store; set: (p: Partial<Store>) => Promise
           <Button
             variant="outline"
             size="sm"
-            onClick={() => chrome.storage.local.remove(["googleSession", "token", "status"])}
+            onClick={() => chrome.storage.local.remove(["googleSession", "token", "status", "cursor", "known"])}
           >
             <LogOut />
             Sign out
