@@ -7,7 +7,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api.dart';
 import '../library.dart';
-import '../theme.dart';
 import '../widgets.dart';
 
 class LibraryScreen extends StatefulWidget {
