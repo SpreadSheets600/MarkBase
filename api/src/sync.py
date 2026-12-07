@@ -116,8 +116,6 @@ async def changes(db, data):
     upserts = (data.get("upserts") or [])[:MAX_CHANGES]
     moved = {clip(i.get("url"), 2048).strip() for i in upserts}
     stmts = []
-    # A client write only lands if the row has not changed since that client's
-    # last sync; otherwise the server copy wins and comes back in the feed.
     for item in upserts:
         url = clip(item.get("url"), 2048).strip()
         if not url:

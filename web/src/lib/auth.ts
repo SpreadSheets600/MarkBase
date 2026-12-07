@@ -92,9 +92,7 @@ export function consumeOAuthReturn(): { token?: string; popup: boolean } {
   const popup = p.get("state") === "popup";
   history.replaceState(null, "", location.pathname + location.search);
   if (popup && token) {
-    try {
-      new BroadcastChannel(CHANNEL).postMessage({ token });
-    } catch {}
+    new BroadcastChannel(CHANNEL).postMessage({ token });
     localStorage.setItem(
       HANDOFF_KEY,
       JSON.stringify({ token, at: Date.now() }),
@@ -113,11 +111,8 @@ export function onPopupToken(cb: (token: string) => void) {
       cb(t);
     }
   };
-  let bc: BroadcastChannel | null = null;
-  try {
-    bc = new BroadcastChannel(CHANNEL);
-    bc.onmessage = (e) => fire(e.data?.token);
-  } catch {}
+  const bc = new BroadcastChannel(CHANNEL);
+  bc.onmessage = (e) => fire(e.data?.token);
   const onStorage = (e: StorageEvent) => {
     if (e.key !== HANDOFF_KEY || !e.newValue) return;
     fire(parse<{ token: string }>(e.newValue)?.token || "");

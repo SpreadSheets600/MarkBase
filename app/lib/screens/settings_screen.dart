@@ -8,7 +8,6 @@ import '../theme_controller.dart';
 import '../tokens.dart';
 import 'trash_screen.dart';
 
-/// Account + appearance. Sign-in is Google only - no tokens or URLs to type on the phone.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, this.embedded = false});
   final bool embedded;

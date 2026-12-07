@@ -12,7 +12,6 @@ import 'library_screen.dart';
 import 'notes_screen.dart';
 import 'settings_screen.dart';
 
-/// Bottom-dock shell: Library · Collections · Notes · Settings, plus a round + button.
 class Shell extends StatefulWidget {
   const Shell({super.key});
 

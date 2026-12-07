@@ -28,8 +28,6 @@ chrome.runtime.onInstalled.addListener(() => {
   buildMenus();
 });
 
-// Page and link entries get a submenu: the Inbox first, then every folder seen
-// in the library cache, so a save can be sorted in one click.
 async function buildMenus() {
   const { libCache = [] } = await chrome.storage.local.get("libCache");
   const { inboxFolder } = await getConfig();
@@ -51,8 +49,6 @@ async function buildMenus() {
   menu("save-selection", "Save selection as note", ["selection"]);
 }
 
-// Saves straight to the Inbox via the API (the server fills title and page text),
-// then pulls it into this browser. Badge shows the result without a popup.
 async function quickSave(kind, url, selection, pageTitle, folder) {
   const { endpoint, token, inboxFolder } = await getConfig();
   const flash = (text, color) => {
@@ -260,7 +256,6 @@ async function syncNow(reason = "manual") {
   }
 }
 
-// The popup's Library tab reads this cache; a failed refresh keeps the old one.
 async function cacheLibrary(endpoint, token) {
   const res = await fetch(`${endpoint}/v1/bookmarks`, {
     headers: { authorization: `Bearer ${token}` },
@@ -451,7 +446,7 @@ async function captureBookmarkedTab(url) {
   const { captureBookmarks } = await settings();
   if (!captureBookmarks) return;
   const base = url.split("#")[0];
-  const tabs = await chrome.tabs.query({}).catch(() => []);
+  const tabs = await chrome.tabs.query({});
   const tab = tabs.find((t) => t.url && t.url.split("#")[0] === base);
   if (tab) injectCapture(tab.id);
 }
@@ -570,13 +565,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await chrome.storage.local.set({ pendingClips: [] });
       const { endpoint, token } = await getConfig();
       if (token) {
-        await fetch(`${endpoint}/v1/pages?url=all`, {
+        const res = await fetch(`${endpoint}/v1/pages?url=all`, {
           method: "DELETE",
           headers: { authorization: `Bearer ${token}` },
-        }).catch(() => {});
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
       }
       sendResponse({ done: true });
-    })();
+    })().catch((e) => sendResponse({ done: false, error: String(e) }));
     return true;
   }
 
@@ -687,8 +683,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             retryAttempt = 0;
             syncNow("auth");
           }
-        })
-        .catch(() => {});
+        });
     }
     sendResponse({ done: true });
     return false;

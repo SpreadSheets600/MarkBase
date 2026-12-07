@@ -179,8 +179,6 @@ class Default(WorkerEntrypoint):
         return Response(found.value, status=200, headers=headers)
 
     async def serve_asset(self, request, path):
-        if path in ("/app", "/app/"):
-            return await self.env.ASSETS.fetch("/app/main")
         res = await self.env.ASSETS.fetch(request)
         if res.status == 404 and "." not in path:
             return await self.env.ASSETS.fetch("/index.html")

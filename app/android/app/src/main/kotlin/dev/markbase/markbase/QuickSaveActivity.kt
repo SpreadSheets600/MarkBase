@@ -4,10 +4,6 @@ import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
 
-/**
- * Saves the link on the clipboard to the Inbox. Launched from the quick-settings tile and the
- * launcher shortcut. Android only lets an app read the clipboard once its window has focus.
- */
 class QuickSaveActivity : Activity() {
     private var started = false
 

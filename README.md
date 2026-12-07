@@ -9,7 +9,7 @@
 
 ## Architecture Overview
 
-MarkBase is structured as four unified surfaces that stay in continuous two-way sync:
+MarkBase is structured as four parts that stay in continuous two-way sync:
 
 ![MarkBase Architecture](assets/architecture.png)
 
@@ -18,7 +18,7 @@ MarkBase is structured as four unified surfaces that stay in continuous two-way 
 | **API & Database**    | Cloudflare Python Worker + D1 SQLite                                            | [`api/`](api/)             |
 | **Browser Extension** | Chrome/Brave/Edge/Firefox MV3 · Instant Two-Way Sync · Smart History · Vector Icons     | [`extension/`](extension/) |
 | **Web Dashboard**     | React 19 + TypeScript + Tailwind CSS + Lucide Icons + Command Palette (`Cmd+K`) | [`web/`](web/)             |
-| **Mobile & Desktop**  | Flutter (Android, Linux, macOS, Windows, iOS, Web)                              | [`app/`](app/)             |
+| **Android App**       | Flutter, with the system share sheet and a quick-settings tile                  | [`app/`](app/)             |
 
 ---
 
@@ -141,14 +141,14 @@ npm run dev        # Local dev server on :5173
 npm run build      # Production build straight into api/public/
 ```
 
-### 4. Flutter App (Mobile & Desktop)
+### 4. Android App (Flutter)
 
 ```bash
 cd app
 flutter pub get
 flutter analyze
 flutter test
-flutter run        # Run on Linux desktop, connected Android phone, or Chrome
+flutter run        # Run on a connected Android phone or emulator
 ```
 
 To build a standalone APK for Android:
@@ -167,7 +167,7 @@ Workflows are configured under [`.github/workflows/`](.github/workflows/):
   - Python worker compile check (`py_compile`)
   - Web dashboard typecheck & production build (`tsc && vite build`)
   - Chrome extension syntax checks (`node --check`) and artifact generation
-  - Flutter code analysis, widget tests, and web compilation
+  - Flutter code analysis, widget tests, and an Android debug build
 - **`release.yml`**: Automatically builds extension packages (`.zip`) and release binaries upon pushing version tags (`v*`).
 
 ---

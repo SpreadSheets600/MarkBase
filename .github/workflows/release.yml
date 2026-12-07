@@ -41,26 +41,11 @@ jobs:
           cd capture && npm ci && cd ..
           bash scripts/build_extension.sh
 
-      - name: Build Flutter Web & APK
+      - name: Build Android APK
         run: |
           cd app
           flutter pub get
-          flutter build web --release --base-href=/app/
           flutter build apk --release
-
-      - name: Package Flutter Web
-        run: |
-          python3 - <<'EOF'
-          import os, zipfile
-          out = "dist/markbase-flutter-web.zip"
-          src = "app/build/web"
-          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-              for root, dirs, files in os.walk(src):
-                  for f in files:
-                      p = os.path.join(root, f)
-                      z.write(p, os.path.relpath(p, src))
-          print(f"Created {out}")
-          EOF
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

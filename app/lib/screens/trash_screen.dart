@@ -5,7 +5,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api.dart';
 import '../library.dart';
 
-/// Bookmarks in the trash: restore them or remove them for good.
 class TrashScreen extends StatefulWidget {
   const TrashScreen({super.key});
 

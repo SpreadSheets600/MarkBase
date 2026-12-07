@@ -3,23 +3,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 
-/// App-wide library state: bookmarks + notes, with a cached-first refresh.
 class LibraryStore extends ChangeNotifier {
   final _api = MarkBaseApi();
 
   List<Bookmark> bookmarks = [];
   List<Note> notes = [];
   String inbox = 'Other bookmarks / Inbox';
-  String phase = 'idle'; // idle | loading | ok | error | unconfigured
+  String phase = 'idle';
   String error = '';
 
-  /// Folder selected from the Collections tab ('' = all).
   final ValueNotifier<String> folder = ValueNotifier('');
 
-  /// Compact rows instead of large cards, remembered between launches.
   final ValueNotifier<bool> compact = ValueNotifier(false);
 
-  /// Ids picked with a long-press; non-empty means the library is in selection mode.
   final Set<String> selected = {};
   bool get selecting => selected.isNotEmpty;
 
@@ -88,7 +84,6 @@ class LibraryStore extends ChangeNotifier {
       phase = bookmarks.isEmpty ? 'error' : 'ok';
     }
     notifyListeners();
-    // Thumbnails and page text are fetched server-side; nudge it in the background.
     _enrichSoon();
   }
 
@@ -99,14 +94,18 @@ class LibraryStore extends ChangeNotifier {
         bookmarks = await _api.fetchBookmarks();
         notifyListeners();
       }
-    } catch (_) {/* best effort */}
+    } on ApiException {
+      return;
+    }
   }
 
   Future<void> loadNotes() async {
     try {
       notes = await _api.notes();
-      notifyListeners();
-    } catch (_) {/* shown as empty */}
+    } on ApiException catch (e) {
+      error = e.message;
+    }
+    notifyListeners();
   }
 
   Future<void> restore(Bookmark b) async {

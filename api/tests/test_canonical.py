@@ -1,7 +1,6 @@
 import sys
 import types
 
-# sync.py imports Pyodide-only modules; stub them to test the pure helpers.
 sys.modules["js"] = types.ModuleType("js")
 ffi = types.ModuleType("pyodide.ffi")
 ffi.to_js = lambda v, **_: v

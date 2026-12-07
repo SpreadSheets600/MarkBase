@@ -6,12 +6,13 @@ export CI=1
 PORT=8799
 H="authorization: Bearer smoke"
 STATE=$(mktemp -d)
+mkdir -p public
 
 npx wrangler d1 execute markbase-db --local --persist-to "$STATE" -y --file=schema.sql >/dev/null
 for m in migrations/*.sql; do npx wrangler d1 execute markbase-db --local --persist-to "$STATE" -y --file="$m" >/dev/null; done
 
 npx wrangler dev --persist-to "$STATE" --port $PORT --var SYNC_TOKEN:smoke >/dev/null 2>&1 &
-trap 'kill $! 2>/dev/null; rm -rf "$STATE"' EXIT
+trap 'pkill -f "persist-to $STATE"; rm -rf "$STATE"' EXIT
 for _ in $(seq 1 60); do curl -sf localhost:$PORT/health >/dev/null && break; sleep 2; done
 
 get() { curl -sf -H "$H" "localhost:$PORT$1"; }

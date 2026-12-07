@@ -20,31 +20,22 @@ class Bookmark {
   final int added;
 
   String get host {
-    try {
-      final u = Uri.parse(url);
-      return u.host.startsWith('www.') ? u.host.substring(4) : u.host;
-    } catch (_) {
-      return url;
-    }
+    final h = Uri.tryParse(url)?.host ?? url;
+    return h.startsWith('www.') ? h.substring(4) : h;
   }
 }
 
-/// Thin client over the MarkBase API with token persistence.
 class MarkBaseApi {
   static const _kEndpoint = 'endpoint', _kToken = 'token', _kName = 'name', _kEmail = 'email', _kCache = 'bookmarks_cache';
 
-  /// Bumped whenever credentials change (e.g. a Google sign-in deep link lands).
   static final ValueNotifier<int> authChanged = ValueNotifier(0);
 
-  /// Opens the dashboard's Google sign-in in the browser. After login the site
-  /// bounces back to `markbase://auth?...`, handled by [handleAuthLink].
   Future<bool> signInWithGoogle() async {
     final saved = await endpoint();
     final base = (saved == null || saved.isEmpty ? endpointBase : saved).replaceAll(RegExp(r'/+$'), '');
     return launchUrl(Uri.parse('$base/?app=1'), mode: LaunchMode.externalApplication);
   }
 
-  /// Returns true when [uri] was a valid sign-in hand-off and credentials were stored.
   Future<bool> handleAuthLink(Uri uri) async {
     if (uri.scheme != 'markbase' || uri.host != 'auth') return false;
     final token = uri.queryParameters['token'] ?? '';
@@ -72,12 +63,8 @@ class MarkBaseApi {
     authChanged.value++;
   }
 
-  /// Last endpoint we talked to, so widgets can build same-origin URLs
-  /// (the favicon proxy) without awaiting storage in `build`.
   static String endpointBase = 'https://markbase-api.spreadsheets600.workers.dev';
 
-  /// CanvasKit can't decode a cross-origin icon without CORS, so icons go
-  /// through our own Worker proxy.
   static String faviconFor(String host) =>
       '${endpointBase.replaceAll(RegExp(r'/+$'), '')}/v1/favicon?domain=${Uri.encodeComponent(host)}';
 
@@ -105,30 +92,10 @@ class MarkBaseApi {
     );
   }
 
-  /// Returns bookmarks, throws [ApiException] with a friendly message.
   Future<List<Bookmark>> fetchBookmarks() async {
-    final p = await SharedPreferences.getInstance();
-    final e = p.getString(_kEndpoint), t = p.getString(_kToken);
-    if (!_configured(e, t)) throw const ApiException('Not configured - add your URL and token first.');
-    if (e != null && e.isNotEmpty) endpointBase = e;
-    try {
-      final r = await http
-          .get(
-            Uri.parse('$e/v1/bookmarks'),
-            headers: {'Authorization': 'Bearer $t'},
-          )
-          .timeout(const Duration(seconds: 15));
-      if (r.statusCode == 401) throw const ApiException('That token was rejected (401). Check it in settings.');
-      if (r.statusCode != 200) throw ApiException('API error ${r.statusCode}');
-      final body = jsonDecode(r.body) as Map<String, dynamic>;
-      final list = (body['bookmarks'] as List?) ?? const [];
-      await p.setString(_kCache, jsonEncode(list));
-      return list.map((j) => Bookmark.fromJson(j as Map<String, dynamic>)).toList();
-    } on ApiException {
-      rethrow;
-    } catch (err) {
-      throw const ApiException('Network error - check the URL and your connection.');
-    }
+    final list = (await _req('GET', '/v1/bookmarks'))['bookmarks'] as List? ?? const [];
+    await (await SharedPreferences.getInstance()).setString(_kCache, jsonEncode(list));
+    return list.map((j) => Bookmark.fromJson(j as Map<String, dynamic>)).toList();
   }
 
   Future<List<Bookmark>> cachedBookmarks() async {
@@ -141,6 +108,7 @@ class MarkBaseApi {
     final p = await SharedPreferences.getInstance();
     final e = p.getString(_kEndpoint), t = p.getString(_kToken);
     if (!_configured(e, t)) throw const ApiException('Sign in to continue.');
+    endpointBase = e!;
     final uri = Uri.parse('$e$path');
     final headers = {'Authorization': 'Bearer $t', if (body != null) 'Content-Type': 'application/json'};
     try {
@@ -202,12 +170,8 @@ class PageEntry {
   final int dwell, visited;
   final List<String> devices;
   String get host {
-    try {
-      final h = Uri.parse(url).host;
-      return h.startsWith('www.') ? h.substring(4) : h;
-    } catch (_) {
-      return url;
-    }
+    final h = Uri.tryParse(url)?.host ?? url;
+    return h.startsWith('www.') ? h.substring(4) : h;
   }
 }
 

@@ -11,7 +11,6 @@ import 'tokens.dart';
 
 String shortFolder(String p) => p.split(' / ').last;
 
-/// Thumbnail with a graceful fallback (favicon + host on an elevated surface).
 class Thumb extends StatelessWidget {
   const Thumb(this.b, {super.key, this.radius = 8});
   final Bookmark b;
@@ -148,7 +147,6 @@ class BookmarkCard extends StatelessWidget {
   }
 }
 
-/// Pick a collection, then call [onPick] with its full path.
 void showMoveSheet(BuildContext context, Future<void> Function(String folder) onPick, {String current = ''}) {
   final scheme = ShadTheme.of(context).colorScheme;
   final names = library.folders.keys.toList();
@@ -174,7 +172,6 @@ void showMoveSheet(BuildContext context, Future<void> Function(String folder) on
   );
 }
 
-/// Replaces the dock while bookmarks are selected.
 class SelectionBar extends StatelessWidget {
   const SelectionBar({super.key});
 
@@ -206,7 +203,6 @@ class SelectionBar extends StatelessWidget {
   }
 }
 
-/// Dark folder tile (same illustration as the web dashboard).
 class FolderTile extends StatelessWidget {
   const FolderTile({super.key, required this.name, required this.count, required this.onTap, this.onLongPress});
   final String name;
@@ -268,7 +264,6 @@ class _FolderPainter extends CustomPainter {
   bool shouldRepaint(_FolderPainter old) => old.c != c;
 }
 
-/// Text field used everywhere (search, add sheet) - same look as the web inputs.
 class MbField extends StatefulWidget {
   const MbField({super.key, required this.controller, required this.hint, this.icon, this.keyboardType, this.trailing, this.autofocus = false, this.onSubmitted});
   final TextEditingController controller;
@@ -331,7 +326,6 @@ class _MbFieldState extends State<MbField> {
   }
 }
 
-/// "Save a link" sheet - used by the dock's + button and the Android share target.
 Future<void> showAddSheet(BuildContext context, {String url = '', String title = '', Bookmark? edit}) {
   return showModalBottomSheet<void>(
     context: context,
@@ -364,7 +358,6 @@ class _AddSheetState extends State<_AddSheet> {
   void initState() {
     super.initState();
     if (widget.url.isEmpty && widget.edit == null) {
-      // A copied link is the common case - offer it straight away.
       Clipboard.getData(Clipboard.kTextPlain).then((d) {
         final m = RegExp(r'^https?://\S+$').firstMatch((d?.text ?? '').trim());
         if (m != null && mounted && _url.text.isEmpty) setState(() => _url.text = m.group(0)!);
