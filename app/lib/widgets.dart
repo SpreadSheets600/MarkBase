@@ -208,10 +208,11 @@ class SelectionBar extends StatelessWidget {
 
 /// Dark folder tile (same illustration as the web dashboard).
 class FolderTile extends StatelessWidget {
-  const FolderTile({super.key, required this.name, required this.count, required this.onTap});
+  const FolderTile({super.key, required this.name, required this.count, required this.onTap, this.onLongPress});
   final String name;
   final int count;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -219,6 +220,7 @@ class FolderTile extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         AspectRatio(aspectRatio: 160 / 120, child: CustomPaint(painter: _FolderPainter(MarkBaseTheme.of(context)), size: Size.infinite)),
         const SizedBox(height: 4),

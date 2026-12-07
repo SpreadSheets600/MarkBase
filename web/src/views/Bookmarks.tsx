@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Bookmark as Icon, CheckSquare } from "lucide-react";
+import { Bookmark as Icon, CheckSquare, Pencil, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { GRID, usePrefs } from "@/lib/prefs";
 import { folderShort } from "@/lib/api";
@@ -7,6 +7,7 @@ import { BookmarkCard, BookmarkRow } from "@/components/BookmarkCard";
 import { Empty, LayoutToggle, PageHeader, SkeletonGrid } from "./Header";
 import { useSelection } from "@/lib/select";
 import { Button } from "@/components/ui/button";
+import { href } from "@/lib/route";
 
 export function Bookmarks({
   folder,
@@ -15,7 +16,7 @@ export function Bookmarks({
   folder?: string;
   onAdd: () => void;
 }) {
-  const { bookmarks, error } = useStore();
+  const { bookmarks, error, renameFolder, deleteFolder } = useStore();
   const prefs = usePrefs();
   const sel = useSelection();
   const list = useMemo(() => {
@@ -66,6 +67,33 @@ export function Bookmarks({
               {sel.on ? "Done" : "Select"}
             </Button>
             <LayoutToggle />
+            {folder && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const name = prompt("Rename collection", folder)?.trim();
+                    if (name && name !== folder)
+                      renameFolder(folder, name).then(() => (location.hash = href({ k: "folder", name })));
+                  }}
+                >
+                  <Pencil />
+                  Rename
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (confirm(`Move "${folderShort(folder)}" and everything in it to trash?`))
+                      deleteFolder(folder).then(() => (location.hash = href({ k: "collections" })));
+                  }}
+                >
+                  <Trash2 />
+                  Delete
+                </Button>
+              </>
+            )}
           </>
         }
         onAdd={onAdd}

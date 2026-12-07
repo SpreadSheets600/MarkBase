@@ -178,7 +178,7 @@ function HistoryCard() {
 }
 
 export function Settings() {
-  const { session, bookmarks, logout, reload } = useStore();
+  const { session, bookmarks, logout, reload, inbox, setInbox } = useStore();
   const prefs = usePrefs();
   const file = useRef<HTMLInputElement>(null);
   const google = !!session?.email;
@@ -237,6 +237,14 @@ export function Settings() {
         </Row>
       </Card>
       <Card title="Data">
+        <Row title="Inbox folder" body="Quick saves from every device land here.">
+          <input
+            key={inbox}
+            defaultValue={inbox}
+            onBlur={(e) => e.target.value.trim() !== inbox && setInbox(e.target.value.trim())}
+            className="h-8 w-56 rounded-lg border border-line bg-transparent px-2.5 text-[13px]"
+          />
+        </Row>
         <Row
           title="Import bookmarks"
           body="Upload an HTML export from Chrome, Firefox, Safari or Edge."

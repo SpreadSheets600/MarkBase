@@ -3,7 +3,6 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
 
-const INBOX = "Other bookmarks / Inbox";
 const MAX_FILE = 10_000_000;
 const URL_ONLY = /^https?:\/\/\S+$/;
 
@@ -13,7 +12,7 @@ const typing = (el: EventTarget | null) =>
     ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
 export function useCapture() {
-  const { reload, loadNotes } = useStore();
+  const { reload, loadNotes, inbox } = useStore();
 
   useEffect(() => {
     const saveFile = async (file: File) => {
@@ -40,7 +39,7 @@ export function useCapture() {
       ).trim();
       if (!text) return false;
       if (URL_ONLY.test(text)) {
-        await api.add(text, "", INBOX);
+        await api.add(text, "", inbox);
         await reload();
         toast.success("Saved to Inbox");
         return true;
@@ -78,5 +77,5 @@ export function useCapture() {
       window.removeEventListener("dragover", onDragOver);
       window.removeEventListener("drop", onDrop);
     };
-  }, [reload, loadNotes]);
+  }, [reload, loadNotes, inbox]);
 }

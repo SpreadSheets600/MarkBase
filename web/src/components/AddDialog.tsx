@@ -28,7 +28,10 @@ export function AddDialog({
   const [creating, setCreating] = useState(false);
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
-  const valid = /^https?:\/\/\S+\.\S+/.test(url.trim());
+  const href = /^[a-z][a-z\d+.-]*:\/\//i.test(url.trim())
+    ? url.trim()
+    : `https://${url.trim()}`;
+  const valid = /^https?:\/\/[^\s/]+\.\S+/.test(href);
   const names = [
     DEFAULT,
     ...folders.map((f) => f.name).filter((n) => n !== DEFAULT),
@@ -82,11 +85,11 @@ export function AddDialog({
               if (bookmark) {
                 await edit(bookmark.id, {
                   title: title.trim(),
-                  url: url.trim(),
+                  url: href,
                   folder_path: target,
                 });
               } else {
-                await add(url.trim(), title.trim(), target);
+                await add(href, title.trim(), target);
               }
               setUrl("");
               setTitle("");

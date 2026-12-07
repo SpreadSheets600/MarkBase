@@ -172,6 +172,9 @@ class MarkBaseApi {
   Future<void> restore(List<String> ids) => _req('POST', '/v1/bookmarks/restore', {'ids': ids});
   Future<void> purge(List<String> ids) => _req('POST', '/v1/bookmarks/purge', {'ids': ids});
   Future<void> move(List<String> ids, String folder) => _req('POST', '/v1/bookmarks/move', {'ids': ids, 'folder_path': folder});
+  Future<void> renameFolder(String from, String to) => _req('POST', '/v1/folders/rename', {'from': from, 'to': to});
+  Future<void> deleteFolder(String path) => _req('POST', '/v1/folders/delete', {'path': path});
+  Future<String> inbox() async => (await _req('GET', '/v1/settings'))['inbox'] as String? ?? '';
   Future<List<Bookmark>> trashed() async =>
       ((await _req('GET', '/v1/bookmarks?trash=1'))['bookmarks'] as List? ?? [])
           .map((j) => Bookmark.fromJson(j as Map<String, dynamic>))

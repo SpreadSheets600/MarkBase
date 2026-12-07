@@ -25,6 +25,10 @@ type Store = {
   ) => Promise<void>;
   trash: (ids: string[]) => Promise<void>;
   move: (ids: string[], folder: string) => Promise<void>;
+  renameFolder: (from: string, to: string) => Promise<void>;
+  deleteFolder: (path: string) => Promise<void>;
+  inbox: string;
+  setInbox: (path: string) => Promise<void>;
   byId: (id: string) => Bookmark | undefined;
   loadNotes: () => Promise<void>;
   logout: () => void;
@@ -64,6 +68,7 @@ export function StoreProvider({
 }) {
   const [bookmarks, setBookmarks] = useState<Bookmark[] | null>(readCache);
   const [notes, setNotes] = useState<Note[]>([]);
+  const [inbox, setInboxState] = useState("Other bookmarks / Inbox");
   const [err, setErr] = useState(error);
   const folders = useMemo(() => foldersOf(bookmarks ?? []), [bookmarks]);
 
@@ -85,6 +90,7 @@ export function StoreProvider({
   }, []);
 
   useEffect(() => {
+    api.settings().then((s) => setInboxState(s.inbox), () => {});
     (async () => {
       await reload();
 
@@ -197,6 +203,20 @@ export function StoreProvider({
         },
       );
       reload();
+    },
+    renameFolder: async (from, to) => {
+      await api.renameFolder(from, to);
+      await reload();
+      toast.success(`Renamed to ${to.split(" / ").pop()}`);
+    },
+    deleteFolder: async (path) => {
+      await api.deleteFolder(path);
+      await reload();
+      toast.success("Collection moved to trash");
+    },
+    inbox,
+    setInbox: async (path) => {
+      setInboxState((await api.saveSettings({ inbox: path })).inbox);
     },
     logout: onLogout,
     saveToken: onToken,

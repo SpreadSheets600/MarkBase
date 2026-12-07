@@ -13,8 +13,6 @@ import java.net.URL
  * activity leaves the process without foreground priority and Android can block its network.
  */
 object Saver {
-    private const val INBOX = "Other bookmarks / Inbox"
-
     fun run(activity: Activity, text: String) {
         val url = Regex("https?://\\S+").find(text)?.value
         val prefs = activity.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -40,7 +38,7 @@ object Saver {
             conn.doOutput = true
             conn.setRequestProperty("Authorization", "Bearer $token")
             conn.setRequestProperty("Content-Type", "application/json")
-            val body = JSONObject().put("url", url).put("title", title).put("folder_path", INBOX)
+            val body = JSONObject().put("url", url).put("title", title)
             conn.outputStream.use { it.write(body.toString().toByteArray()) }
             when (conn.responseCode) {
                 200 -> "Saved to Inbox: " + JSONObject(conn.inputStream.bufferedReader().readText()).optString("title", url)

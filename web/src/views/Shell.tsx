@@ -34,8 +34,6 @@ import { History as HistoryView } from "./History";
 import { Today } from "./Today";
 import { Settings as SettingsView } from "./Settings";
 
-const INBOX = "Other bookmarks / Inbox";
-
 const same = (a: Route, b: Route) => JSON.stringify(a) === JSON.stringify(b);
 
 function FolderLink({
@@ -94,7 +92,7 @@ export function Shell() {
 }
 
 function ShellInner() {
-  const { session, bookmarks, folders } = useStore();
+  const { session, bookmarks, folders, inbox } = useStore();
   const [route, go] = useRoute();
   const [nav, setNav] = useState(false);
   const [palette, setPalette] = useState(false);
@@ -204,10 +202,10 @@ function ShellInner() {
             count={bookmarks?.length}
           />
           <Item
-            r={{ k: "folder", name: INBOX }}
+            r={{ k: "folder", name: inbox }}
             icon={Inbox}
             label="Inbox"
-            count={bookmarks?.filter((b) => b.folder_path === INBOX).length}
+            count={bookmarks?.filter((b) => b.folder_path === inbox).length}
           />
           <Item
             r={{ k: "collections" }}

@@ -230,6 +230,19 @@ async function ensureFolder(path) {
   return node.id;
 }
 
+async function removeEmptyFolders(ids) {
+  const [tree] = await chrome.bookmarks.getTree();
+  const roots = new Set([tree.id, ...(tree.children || []).map((r) => r.id)]);
+  for (let id of ids) {
+    while (id && !roots.has(id)) {
+      const [node] = await chrome.bookmarks.getSubTree(id).catch(() => []);
+      if (!node || node.children?.length) break;
+      await chrome.bookmarks.remove(id);
+      id = node.parentId;
+    }
+  }
+}
+
 async function syncNow(reason = "manual") {
   if (running) {
     rerun = true;
@@ -255,6 +268,15 @@ async function cacheLibrary(endpoint, token) {
   if (!res?.ok) return;
   const { bookmarks = [] } = await res.json();
   await chrome.storage.local.set({ libCache: bookmarks });
+}
+
+async function pullSettings(endpoint, token) {
+  const res = await fetch(`${endpoint}/v1/settings`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return;
+  const { inbox } = await res.json();
+  await chrome.storage.local.set({ inboxFolder: inbox });
 }
 
 async function doSync(reason) {
@@ -322,27 +344,28 @@ async function doSync(reason) {
       );
     const body = await res.json();
 
-    const pushed = new Set(upserts.map((u) => keyOf(u.folder_path, u.url)));
-    const removed = new Set(deletes.map((d) => keyOf(d.folder_path, d.url)));
     let applied = 0;
+    const emptied = new Set();
     applyingRemote = true;
     try {
       for (const c of body.changes || []) {
+        if (c.updated_at === body.cursor) continue;
         const k = keyOf(c.folder_path || "", c.url);
+        const mine = local.get(k);
         if (c.deleted) {
-          const mine = local.get(k);
-          if (mine && !pushed.has(k)) {
-            await chrome.bookmarks.remove(mine.id).catch(() => {});
-            applied++;
-          }
-        } else if (!local.has(k) && !removed.has(k)) {
+          if (!mine) continue;
+          const [node] = await chrome.bookmarks.get(mine.id);
+          await chrome.bookmarks.remove(mine.id);
+          emptied.add(node.parentId);
+        } else if (!mine) {
           const parentId = await ensureFolder(c.folder_path);
-          await chrome.bookmarks
-            .create({ parentId, title: c.title || c.url, url: c.url })
-            .catch(() => {});
-          applied++;
-        }
+          await chrome.bookmarks.create({ parentId, title: c.title || c.url, url: c.url });
+        } else if (mine.title !== c.title) {
+          await chrome.bookmarks.update(mine.id, { title: c.title });
+        } else continue;
+        applied++;
       }
+      await removeEmptyFolders(emptied);
     } finally {
       applyingRemote = false;
     }
@@ -365,6 +388,7 @@ async function doSync(reason) {
     });
 
     await cacheLibrary(endpoint, token);
+    await pullSettings(endpoint, token);
     await flushClips(endpoint, token);
 
     if (upserts.length)
@@ -510,6 +534,21 @@ const immediate = new Map();
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg) return false;
+
+  if (msg.type === "set-inbox") {
+    (async () => {
+      const { endpoint, token } = await getConfig();
+      const res = await fetch(`${endpoint}/v1/settings`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({ inbox: msg.inbox }),
+      });
+      const { inbox } = await res.json();
+      await chrome.storage.local.set({ inboxFolder: inbox });
+      sendResponse({ ok: res.ok, inbox });
+    })().catch((e) => sendResponse({ ok: false, error: String(e) }));
+    return true;
+  }
 
   if (msg.type === "sync-now") {
     retryAttempt = 0;

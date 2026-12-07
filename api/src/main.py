@@ -99,9 +99,6 @@ class Default(WorkerEntrypoint):
             return reply(await sync.list_bookmarks(db, trash=arg("trash") == "1"))
         if route == ("POST", "/v1/bookmarks"):
             return reply(await sync.add_bookmark(db, data))
-        if route == ("DELETE", "/v1/bookmarks"):
-            await db.prepare("DELETE FROM bookmarks").run()
-            return json_response({"ok": True, "wiped": True})
         if route == ("POST", "/v1/bookmarks/trash"):
             return reply(await sync.set_state(db, data.get("ids"), 1))
         if route == ("POST", "/v1/bookmarks/restore"):
@@ -118,6 +115,14 @@ class Default(WorkerEntrypoint):
             return reply(await sync.update_bookmark(db, data))
         if route == ("POST", "/v1/bookmarks/move"):
             return reply(await sync.move(db, data.get("ids"), data.get("folder_path")))
+        if route == ("POST", "/v1/folders/rename"):
+            return reply(await sync.rename_folder(db, data.get("from"), data.get("to")))
+        if route == ("POST", "/v1/folders/delete"):
+            return reply(await sync.delete_folder(db, data.get("path")))
+        if route == ("GET", "/v1/settings"):
+            return reply(await sync.get_settings(db))
+        if route == ("POST", "/v1/settings"):
+            return reply(await sync.set_settings(db, data))
         if route == ("GET", "/v1/notes"):
             return reply(await sync.list_notes(db))
         if route == ("POST", "/v1/notes"):
@@ -199,15 +204,21 @@ class Default(WorkerEntrypoint):
 
         client_id = str(getattr(self.env, "GOOGLE_CLIENT_ID", "") or "").strip()
         audience = str(info.get("aud") or info.get("issued_to") or "").strip()
-        if client_id and audience and audience != client_id:
+        if not client_id or audience != client_id:
             return json_response({"error": "token audience mismatch"}, 401)
 
-        email = info.get("email") or body.get("email") or ""
+        allowed = {
+            e.strip().lower()
+            for e in str(getattr(self.env, "ALLOWED_EMAILS", "") or "").split(",")
+            if e.strip()
+        }
+        email = str(info.get("email") or "").lower()
+        verified = str(info.get("email_verified") or info.get("verified_email"))
+        if email not in allowed or verified.lower() != "true":
+            return json_response({"error": "this account is not allowed"}, 403)
+
         user = {
-            "name": body.get("name")
-            or info.get("name")
-            or email.split("@")[0]
-            or "User",
+            "name": body.get("name") or info.get("name") or email.split("@")[0],
             "email": email,
             "picture": body.get("picture") or info.get("picture", ""),
             "sub": info.get("sub") or info.get("user_id", ""),
