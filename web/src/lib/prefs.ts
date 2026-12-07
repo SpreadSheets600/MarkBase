@@ -31,7 +31,7 @@ const apply = () => {
   const root = document.documentElement;
   const light =
     cache.theme === "light" || (cache.theme === "auto" && !dark.matches);
-  root.dataset.theme = light ? "light" : "dark";
+  root.classList.toggle("dark", !light);
   root.dataset.density = cache.density;
 };
 apply();

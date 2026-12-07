@@ -112,7 +112,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       return GestureDetector(
                         onTap: () => themeController.select(mode),
                         child: AnimatedContainer(
-                          duration: MarkBaseMotion.fast,
+                          duration: const Duration(milliseconds: 120),
                           height: 42,
                           decoration: BoxDecoration(
                             color: on ? scheme.accent : Colors.transparent,

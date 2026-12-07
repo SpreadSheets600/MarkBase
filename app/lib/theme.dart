@@ -6,26 +6,26 @@ import 'tokens.dart';
 
 abstract final class MarkBaseTheme {
   static ShadColorScheme _scheme(MarkBaseColors c) => ShadColorScheme(
-        background: c.bg,
-        foreground: c.fg,
-        card: c.surface,
-        cardForeground: c.fg,
-        popover: c.surface,
-        popoverForeground: c.fg,
-        primary: c.accent,
-        primaryForeground: c.onAccent,
-        secondary: c.elevated,
-        secondaryForeground: c.fg,
-        muted: c.elevated,
-        mutedForeground: c.muted,
-        accent: c.elevated,
-        accentForeground: c.fg,
-        destructive: c.danger,
-        destructiveForeground: c.fg,
-        border: c.line,
-        input: c.lineStrong,
-        ring: c.accent,
-        selection: c.accent.withValues(alpha: .35),
+        background: c.background,
+        foreground: c.foreground,
+        card: c.card,
+        cardForeground: c.foreground,
+        popover: c.card,
+        popoverForeground: c.foreground,
+        primary: c.primary,
+        primaryForeground: c.primaryForeground,
+        secondary: c.muted,
+        secondaryForeground: c.foreground,
+        muted: c.muted,
+        mutedForeground: c.mutedForeground,
+        accent: c.muted,
+        accentForeground: c.foreground,
+        destructive: c.destructive,
+        destructiveForeground: c.foreground,
+        border: c.border,
+        input: c.input,
+        ring: c.ring,
+        selection: c.primary.withValues(alpha: .35),
       );
 
   static final lightScheme = _scheme(MarkBaseColors.light);
@@ -40,7 +40,7 @@ abstract final class MarkBaseTheme {
         radius: const BorderRadius.all(Radius.circular(10)),
         textTheme: ShadTextTheme.fromGoogleFont(GoogleFonts.geist),
         primaryButtonTheme: const ShadButtonTheme(height: 44),
-        outlineButtonTheme: ShadButtonTheme(height: 40, backgroundColor: c.surface, hoverBackgroundColor: c.elevated),
+        outlineButtonTheme: ShadButtonTheme(height: 40, backgroundColor: c.card, hoverBackgroundColor: c.muted),
         cardTheme: const ShadCardTheme(padding: EdgeInsets.all(14)),
         inputTheme: const ShadInputTheme(padding: EdgeInsets.symmetric(horizontal: 14)),
       );
@@ -53,8 +53,8 @@ abstract final class MarkBaseTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      colorScheme: ColorScheme.fromSeed(seedColor: c.accent, brightness: brightness),
-      scaffoldBackgroundColor: c.bg,
+      colorScheme: ColorScheme.fromSeed(seedColor: c.primary, brightness: brightness),
+      scaffoldBackgroundColor: c.background,
       fontFamily: GoogleFonts.geist().fontFamily,
     );
   }

@@ -55,7 +55,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       try {
         final r = await library.search(q);
         if (mounted && _q.text.trim() == q) setState(() => _remote = r);
-      } catch (_) {/* local results still show */}
+      } catch (_) {}
     });
   }
 
@@ -255,7 +255,7 @@ class _Pill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: MarkBaseMotion.fast,
+        duration: const Duration(milliseconds: 120),
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(

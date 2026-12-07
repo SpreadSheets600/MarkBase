@@ -47,12 +47,27 @@ X_HOSTS = ("x.com", "twitter.com", "mobile.twitter.com")
 TRACKING = re.compile(r"^(utm_.*|fbclid|gclid|igshid|igsh|si|ref_src|ref_url)$")
 
 
+def normal(url):
+    u = urlparse(url.strip())
+    try:
+        port = u.port
+    except ValueError:
+        return url.strip()
+    if u.scheme.lower() not in ("http", "https") or not u.hostname:
+        return url.strip()
+    scheme = u.scheme.lower()
+    host = f"[{u.hostname}]" if ":" in u.hostname else u.hostname
+    if port and port != {"http": 80, "https": 443}[scheme]:
+        host += f":{port}"
+    return urlunparse(u._replace(scheme=scheme, netloc=host, path=u.path or "/"))
+
+
 def canonical(url):
     u = urlparse(url)
     if (u.hostname or "").removeprefix("www.") in X_HOSTS:
-        return urlunparse(u._replace(query="", fragment=""))
+        return normal(urlunparse(u._replace(query="", fragment="")))
     query = [(k, v) for k, v in parse_qsl(u.query) if not TRACKING.match(k)]
-    return urlunparse(u._replace(query=urlencode(query), fragment=""))
+    return normal(urlunparse(u._replace(query=urlencode(query), fragment="")))
 
 
 async def rows(db, sql, *args):
@@ -69,32 +84,26 @@ async def run_batch(db, statements):
 
 
 async def migrate_ids(db):
-    flag = await rows(db, "SELECT value FROM meta WHERE key = 'ids_v2'")
-    if flag:
+    if await rows(db, "SELECT value FROM meta WHERE key = 'ids_v3'"):
         return
-    legacy = await rows(
-        db, "SELECT id, folder_path, url FROM bookmarks WHERE length(id) != 40"
-    )
+    taken = {r["id"] for r in await rows(db, "SELECT id FROM bookmarks")}
     stmts = []
-    seen = set()
-    for r in legacy:
-        new_id = key_of(r["folder_path"] or "", r["url"] or "")
-        if new_id in seen:
+    for r in await rows(db, "SELECT id, folder_path, url FROM bookmarks"):
+        url = normal(r["url"] or "")
+        new_id = key_of(r["folder_path"] or "", url)
+        if (new_id, url) == (r["id"], r["url"]):
+            continue
+        if new_id in taken and new_id != r["id"]:
             stmts.append(db.prepare("DELETE FROM bookmarks WHERE id = ?").bind(r["id"]))
             continue
-        seen.add(new_id)
+        taken.add(new_id)
         stmts.append(
-            db.prepare(
-                "DELETE FROM bookmarks WHERE id = ? AND EXISTS (SELECT 1 FROM bookmarks WHERE id = ?)"
-            ).bind(r["id"], new_id)
-        )
-        stmts.append(
-            db.prepare("UPDATE OR IGNORE bookmarks SET id = ? WHERE id = ?").bind(
-                new_id, r["id"]
+            db.prepare("UPDATE bookmarks SET id = ?, url = ? WHERE id = ?").bind(
+                new_id, url, r["id"]
             )
         )
     stmts.append(
-        db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('ids_v2', '1')")
+        db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('ids_v3', '1')")
     )
     await run_batch(db, stmts)
 
@@ -114,10 +123,10 @@ async def changes(db, data):
     now = now_ms()
     cursor = to_int(data.get("cursor"))
     upserts = (data.get("upserts") or [])[:MAX_CHANGES]
-    moved = {clip(i.get("url"), 2048).strip() for i in upserts}
+    moved = {normal(clip(i.get("url"), 2048)) for i in upserts}
     stmts = []
     for item in upserts:
-        url = clip(item.get("url"), 2048).strip()
+        url = normal(clip(item.get("url"), 2048))
         if not url:
             continue
         folder = clip(item.get("folder_path"), 512)
@@ -135,7 +144,7 @@ async def changes(db, data):
             )
         )
     for item in (data.get("deletes") or [])[:MAX_CHANGES]:
-        url = clip(item.get("url"), 2048).strip()
+        url = normal(clip(item.get("url"), 2048))
         if not url:
             continue
         stmts.append(

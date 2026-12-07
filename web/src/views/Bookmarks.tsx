@@ -1,13 +1,105 @@
-import { useEffect, useMemo } from "react";
-import { Bookmark as Icon, CheckSquare, Pencil, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CheckSquare, Pencil, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { GRID, usePrefs } from "@/lib/prefs";
-import { folderShort } from "@/lib/api";
-import { BookmarkCard, BookmarkRow } from "@/components/BookmarkCard";
-import { Empty, LayoutToggle, PageHeader, SkeletonGrid } from "./Header";
-import { useSelection } from "@/lib/select";
-import { Button } from "@/components/ui/button";
 import { href } from "@/lib/route";
+import { folderShort } from "@/lib/api";
+import { useSelection } from "@/lib/select";
+import { BookmarkCard, BookmarkRow } from "@/components/BookmarkCard";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Empty, LayoutToggle, PageToolbar, SkeletonGrid } from "./Header";
+
+function FolderActions({ folder }: { folder: string }) {
+  const { renameFolder, deleteFolder, inbox } = useStore();
+  const [renaming, setRenaming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [name, setName] = useState(folder);
+  if (folder === inbox) return null;
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setName(folder);
+          setRenaming(true);
+        }}
+      >
+        <Pencil />
+        Rename
+      </Button>
+      <Button variant="outline" size="sm" onClick={() => setDeleting(true)}>
+        <Trash2 />
+        Delete
+      </Button>
+      <Dialog open={renaming} onOpenChange={setRenaming}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename collection</DialogTitle>
+          </DialogHeader>
+          <form
+            className="grid gap-4"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const next = name.trim();
+              setRenaming(false);
+              if (!next || next === folder) return;
+              await renameFolder(folder, next);
+              location.hash = href({ k: "folder", name: next });
+            }}
+          >
+            <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+            <DialogFooter>
+              <Button type="submit">Rename</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open={deleting} onOpenChange={setDeleting}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{folderShort(folder)}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Everything in it, including subfolders, moves to Trash and is
+              removed from your browsers. You can restore it from Trash.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={async () => {
+                await deleteFolder(folder);
+                location.hash = href({ k: "collections" });
+              }}
+            >
+              Move to trash
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
 
 export function Bookmarks({
   folder,
@@ -16,16 +108,16 @@ export function Bookmarks({
   folder?: string;
   onAdd: () => void;
 }) {
-  const { bookmarks, error, renameFolder, deleteFolder } = useStore();
+  const { bookmarks, error } = useStore();
   const prefs = usePrefs();
   const sel = useSelection();
-  const list = useMemo(() => {
-    const l = (bookmarks ?? []).filter(
-      (b) => !folder || b.folder_path === folder,
-    );
-    return [...l].sort((a, b) => (b.date_added || 0) - (a.date_added || 0));
-  }, [bookmarks, folder]);
-
+  const list = useMemo(
+    () =>
+      (bookmarks ?? [])
+        .filter((b) => !folder || b.folder_path === folder)
+        .sort((a, b) => (b.date_added || 0) - (a.date_added || 0)),
+    [bookmarks, folder],
+  );
   const order = useMemo(() => list.map((b) => b.id), [list]);
 
   useEffect(() => {
@@ -48,60 +140,28 @@ export function Bookmarks({
 
   return (
     <>
-      <PageHeader
-        title={folder ? folderShort(folder) : "All bookmarks"}
+      <PageToolbar
         subtitle={
           bookmarks
             ? `${list.length} bookmark${list.length === 1 ? "" : "s"}`
             : "Loading…"
         }
-        icon={<Icon className="size-5 text-muted" />}
-        actions={
-          <>
-            <Button
-              variant={sel.on ? "accent" : "outline"}
-              size="sm"
-              onClick={() => (sel.on ? sel.clear() : sel.setOn(true))}
-            >
-              <CheckSquare />
-              {sel.on ? "Done" : "Select"}
-            </Button>
-            <LayoutToggle />
-            {folder && (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const name = prompt("Rename collection", folder)?.trim();
-                    if (name && name !== folder)
-                      renameFolder(folder, name).then(() => (location.hash = href({ k: "folder", name })));
-                  }}
-                >
-                  <Pencil />
-                  Rename
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (confirm(`Move "${folderShort(folder)}" and everything in it to trash?`))
-                      deleteFolder(folder).then(() => (location.hash = href({ k: "collections" })));
-                  }}
-                >
-                  <Trash2 />
-                  Delete
-                </Button>
-              </>
-            )}
-          </>
-        }
-        onAdd={onAdd}
-      />
+      >
+        {folder && <FolderActions folder={folder} />}
+        <Button
+          variant={sel.on ? "secondary" : "outline"}
+          size="sm"
+          onClick={() => (sel.on ? sel.clear() : sel.setOn(true))}
+        >
+          <CheckSquare />
+          {sel.on ? "Done" : "Select"}
+        </Button>
+        <LayoutToggle />
+      </PageToolbar>
       {error && (
         <p
           role="alert"
-          className="mb-5 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[13px] text-amber-200"
+          className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
         >
           {error}
         </p>
@@ -111,22 +171,22 @@ export function Bookmarks({
       ) : list.length === 0 ? (
         <Empty
           title="Nothing here yet"
-          body="Bookmarks you save in any browser or on your phone appear here."
-        />
+          body="Bookmarks you save in any browser or share from your phone appear here."
+        >
+          <Button onClick={onAdd}>New bookmark</Button>
+        </Empty>
       ) : prefs.layout === "grid" ? (
         <div className={`grid gap-[var(--gap-cards)] ${GRID[prefs.cols]}`}>
-          {list.map((b, i) => (
-            <div key={b.id}>
-              <BookmarkCard b={b} order={order} />
-            </div>
+          {list.map((b) => (
+            <BookmarkCard key={b.id} b={b} order={order} />
           ))}
         </div>
       ) : (
-        <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+        <Card className="gap-0 divide-y overflow-hidden py-0">
           {list.map((b) => (
             <BookmarkRow key={b.id} b={b} order={order} />
           ))}
-        </div>
+        </Card>
       )}
     </>
   );

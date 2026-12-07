@@ -1,693 +1,438 @@
-import { motion } from "motion/react";
-import React, { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Bookmark,
-  Clock,
+  BookmarkCheck,
+  BookmarkPlus,
   ExternalLink,
-  Folder,
-  Globe,
+  FileText,
+  FolderInput,
+  LayoutDashboard,
   Loader2,
   LogOut,
-  Moon,
+  MoreHorizontal,
   RefreshCw,
-  Search,
-  Settings as SettingsIcon,
-  Sun,
+  ScanText,
+  Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
+import { FolderPicker } from "@/components/FolderPicker";
+import { Toaster } from "@/components/ui/sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { faviconOf, hostOf } from "@/lib/utils";
+import type { Bookmark } from "@/lib/api";
 
-interface BookmarkItem {
-  id: string;
-  url: string;
-  title: string;
-  folder_path?: string;
-  description?: string;
-}
-
-interface ExtensionUser {
-  name?: string;
-  email?: string;
-  picture?: string;
-}
-
-interface ExtensionConfig {
+type Status = { phase?: string; count?: number; lastSyncTs?: number; error?: string | null };
+type Store = {
   endpoint: string;
   token: string;
   autosync: boolean;
   smartHistory: boolean;
   dwellSeconds: number;
-  googleSession:
-    (ExtensionUser & { user?: ExtensionUser; token?: string }) | null;
+  inboxFolder: string;
+  status: Status;
+  libCache: Bookmark[];
+  googleSession: { name?: string; email?: string; picture?: string } | null;
+};
+
+const DEFAULTS: Store = {
+  endpoint: "https://markbase-api.spreadsheets600.workers.dev",
+  token: "",
+  autosync: true,
+  smartHistory: true,
+  dwellSeconds: 10,
+  inboxFolder: "Other bookmarks / Inbox",
+  status: {},
+  libCache: [],
+  googleSession: null,
+};
+
+const send = <T,>(msg: object) => chrome.runtime.sendMessage<object, T>(msg);
+
+function useExtensionStore() {
+  const [s, setS] = useState<Store>(DEFAULTS);
+  useEffect(() => {
+    const load = () =>
+      chrome.storage.local
+        .get(Object.keys(DEFAULTS))
+        .then((r) => setS({ ...DEFAULTS, ...(r as Partial<Store>) }));
+    load();
+    chrome.storage.onChanged.addListener(load);
+    return () => chrome.storage.onChanged.removeListener(load);
+  }, []);
+  const set = (patch: Partial<Store>) => chrome.storage.local.set(patch);
+  return [s, set] as const;
 }
-
-interface SyncStatus {
-  phase?: string;
-  count?: number;
-  at?: number;
-  err?: string;
-}
-
-const DEFAULT_ENDPOINT = "https://markbase-api.spreadsheets600.workers.dev";
-
-const GoogleIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden>
-    <path
-      fill="#4285F4"
-      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.56c2.08-1.92 3.28-4.74 3.28-8.1z"
-    />
-    <path
-      fill="#34A853"
-      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.77c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"
-    />
-    <path
-      fill="#FBBC05"
-      d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.07H2.18a11 11 0 0 0 0 9.86l3.66-2.84z"
-    />
-    <path
-      fill="#EA4335"
-      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"
-    />
-  </svg>
-);
 
 export function PopupApp() {
-  const [tab, setTab] = useState<"sync" | "library" | "settings">("sync");
-  const [cfg, setCfg] = useState<ExtensionConfig>({
-    endpoint: DEFAULT_ENDPOINT,
-    token: "",
-    autosync: true,
-    smartHistory: true,
-    dwellSeconds: 10,
-    googleSession: null,
-  });
-  const [status, setStatus] = useState<SyncStatus>({});
-  const [items, setItems] = useState<BookmarkItem[]>([]);
-  const [activeTab, setActiveTab] = useState<{
-    id?: number;
-    url?: string;
-    title?: string;
-  } | null>(null);
-  const [isBookmarked, setIsBookmarked] = useState(false);
-  const [isCaptured, setIsCaptured] = useState(false);
-  const [search, setSearch] = useState("");
+  const [s, set] = useExtensionStore();
   const [syncing, setSyncing] = useState(false);
-  const [capturing, setCapturing] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-
-  const sessionUser: ExtensionUser | null =
-    cfg.googleSession?.user ||
-    (cfg.googleSession?.email ? cfg.googleSession : null) ||
-    (cfg.token ? { name: "MarkBase User", email: "Connected" } : null);
-
-  const isSignedIn = !!(sessionUser?.email || cfg.token);
-
-  useEffect(() => {
-    const isDark = document.documentElement.classList.contains("dark");
-    setTheme(isDark ? "dark" : "light");
-
-    if (typeof chrome !== "undefined" && chrome.storage?.local) {
-      const loadConfig = () => {
-        chrome.storage.local.get(
-          [
-            "endpoint",
-            "token",
-            "autosync",
-            "smartHistory",
-            "dwellSeconds",
-            "googleSession",
-            "status",
-            "libCache",
-          ],
-          (rawRes) => {
-            const res = (rawRes || {}) as Record<string, any>;
-            const loadedCfg: ExtensionConfig = {
-              endpoint:
-                typeof res.endpoint === "string"
-                  ? res.endpoint
-                  : DEFAULT_ENDPOINT,
-              token: typeof res.token === "string" ? res.token : "",
-              autosync: res.autosync !== false,
-              smartHistory: res.smartHistory !== false,
-              dwellSeconds: Number(res.dwellSeconds) || 10,
-              googleSession: res.googleSession || null,
-            };
-            setCfg(loadedCfg);
-            if (res.status) setStatus(res.status);
-            if (Array.isArray(res.libCache)) setItems(res.libCache);
-          },
-        );
-      };
-
-      loadConfig();
-
-      const onStorageChange = (
-        changes: { [key: string]: chrome.storage.StorageChange },
-        areaName: string,
-      ) => {
-        if (areaName !== "local") return;
-        if (
-          changes.googleSession ||
-          changes.token ||
-          changes.status ||
-          changes.libCache ||
-          changes.endpoint
-        ) {
-          loadConfig();
-        }
-      };
-
-      chrome.storage.onChanged?.addListener(onStorageChange);
-
-      chrome.tabs?.query({ active: true, currentWindow: true }, (tabs) => {
-        const cur = tabs[0];
-        if (cur && cur.url) {
-          setActiveTab({ id: cur.id, url: cur.url, title: cur.title });
-          chrome.bookmarks?.search({ url: cur.url }, (results) => {
-            setIsBookmarked(results && results.length > 0);
-          });
-        }
-      });
-
-      return () => {
-        chrome.storage.onChanged?.removeListener(onStorageChange);
-      };
-    }
-  }, []);
-
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    if (next === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+  const api = async (path: string, body?: object) => {
+    const res = await fetch(`${s.endpoint}${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { authorization: `Bearer ${s.token}`, "content-type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
   };
-
-  const handleGoogleSignIn = () => {
-    const targetUrl = `${cfg.endpoint.replace(/\/+$/, "")}/?auth=google`;
-    if (typeof chrome !== "undefined" && chrome.tabs) {
-      chrome.tabs.create({ url: targetUrl });
-    } else {
-      window.open(targetUrl, "_blank");
-    }
-  };
-
-  const handleSignOut = () => {
-    if (typeof chrome !== "undefined" && chrome.storage?.local) {
-      chrome.storage.local.remove(["googleSession", "token"], () => {
-        setCfg((prev) => ({ ...prev, googleSession: null, token: "" }));
-        setStatus({});
-      });
-    } else {
-      setCfg((prev) => ({ ...prev, googleSession: null, token: "" }));
-    }
-  };
-
-  const handleSyncNow = () => {
+  const sync = async () => {
     setSyncing(true);
-    if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
-      chrome.runtime.sendMessage({ type: "sync-now" }, () => {
-        setTimeout(() => {
-          chrome.storage.local.get(["status", "libCache"], (res) => {
-            if (res.status) setStatus(res.status);
-            if (Array.isArray(res.libCache)) setItems(res.libCache);
-            setSyncing(false);
-          });
-        }, 1200);
-      });
-    } else {
-      setTimeout(() => setSyncing(false), 800);
-    }
+    await send({ type: "sync-now" });
+    setSyncing(false);
   };
+  const folders = useMemo(
+    () => [...new Set(s.libCache.map((b) => b.folder_path).filter(Boolean))].sort(),
+    [s.libCache],
+  );
+  const dashboard = () => chrome.tabs.create({ url: s.endpoint });
 
-  const handleCaptureNow = () => {
-    if (!activeTab?.id) return;
-    setCapturing(true);
-    if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
-      chrome.runtime.sendMessage(
-        { type: "capture-now", tabId: activeTab.id },
-        (res) => {
-          setCapturing(false);
-          if (res && res.ok) setIsCaptured(true);
-        },
-      );
-    } else {
-      setTimeout(() => {
-        setCapturing(false);
-        setIsCaptured(true);
-      }, 1000);
-    }
-  };
-
-  const handleToggleBookmark = () => {
-    if (!activeTab?.url) return;
-    if (typeof chrome !== "undefined" && chrome.bookmarks) {
-      if (isBookmarked) {
-        chrome.bookmarks.search({ url: activeTab.url }, (res) => {
-          for (const b of res || []) chrome.bookmarks.remove(b.id);
-          setIsBookmarked(false);
-        });
-      } else {
-        chrome.runtime.sendMessage(
-          {
-            type: "save-tab",
-            url: activeTab.url,
-            title: activeTab.title || activeTab.url,
-            folder: "Bookmarks bar",
-          },
-          () => setIsBookmarked(true),
-        );
-      }
-    } else {
-      setIsBookmarked(!isBookmarked);
-    }
-  };
-
-  const filteredItems = items.filter((b) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
+  if (!s.token)
     return (
-      b.title?.toLowerCase().includes(q) ||
-      b.url?.toLowerCase().includes(q) ||
-      b.folder_path?.toLowerCase().includes(q)
+      <div className="grid h-[540px] w-[380px] place-items-center p-6 text-center">
+        <div className="grid gap-3">
+          <Logo size={28} />
+          <p className="font-medium">Connect this browser</p>
+          <p className="text-sm text-muted-foreground">
+            Sign in on the MarkBase dashboard and this browser starts syncing.
+          </p>
+          <Button onClick={() => chrome.tabs.create({ url: `${s.endpoint}/?auth=google` })}>
+            Sign in with Google
+          </Button>
+        </div>
+      </div>
     );
-  });
-
-  const hostname = activeTab?.url
-    ? new URL(activeTab.url).hostname.replace(/^www\./, "")
-    : "";
 
   return (
-    <div className="flex flex-col gap-2 h-[540px] w-[380px] p-2 bg-bg text-fg select-none font-sans overflow-hidden">
-      <header className="flex items-center justify-between rounded-2xl border border-line bg-surface p-2 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <Logo size={30} />
-          <div className="leading-tight">
-            <p className="text-sm font-medium">MarkBase</p>
-            <p className="text-[11px] text-subtle">
-              {isSignedIn ? "Workspace" : "Signed out"}
-            </p>
-          </div>
-          <span
-            className={`size-2 rounded-full transition-colors ${
-              syncing
-                ? "bg-accent animate-pulse"
-                : isSignedIn && status.phase === "ok"
-                  ? "bg-emerald-500"
-                  : "bg-muted"
-            }`}
-          />
+    <div className="flex h-[540px] w-[380px] flex-col gap-3 p-3">
+      <header className="flex items-center gap-2">
+        <Logo size={20} />
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="text-sm font-medium">MarkBase</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {s.status.phase === "error"
+              ? s.status.error
+              : s.status.lastSyncTs
+                ? `${s.status.count ?? 0} synced · ${new Date(s.status.lastSyncTs).toLocaleTimeString()}`
+                : "Not synced yet"}
+          </p>
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            onClick={handleSyncNow}
-            disabled={syncing || !isSignedIn}
-            className="p-1.5 rounded-lg text-muted hover:text-fg hover:bg-elevated transition-colors disabled:opacity-40"
-            title="Instant 2-way sync"
-          >
-            <RefreshCw
-              className={`size-4 ${syncing ? "animate-spin text-accent" : ""}`}
-            />
-          </button>
-          <button
-            onClick={toggleTheme}
-            className="p-1.5 rounded-lg text-muted hover:text-fg hover:bg-elevated transition-colors"
-            title="Toggle theme"
-          >
-            {theme === "dark" ? (
-              <Sun className="size-4" />
-            ) : (
-              <Moon className="size-4" />
-            )}
-          </button>
-          <a
-            href={cfg.endpoint}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-1.5 rounded-lg text-muted hover:text-fg hover:bg-elevated transition-colors"
-            title="Open web dashboard"
-          >
-            <ExternalLink className="size-4" />
-          </a>
-        </div>
+        <Button variant="ghost" size="icon-sm" aria-label="Sync now" onClick={sync} disabled={syncing}>
+          <RefreshCw className={syncing ? "animate-spin" : ""} />
+        </Button>
+        <Button variant="ghost" size="icon-sm" aria-label="Open dashboard" onClick={dashboard}>
+          <LayoutDashboard />
+        </Button>
       </header>
-
-      <nav className="relative flex shrink-0 items-center gap-1 rounded-xl border border-line bg-surface p-1 text-[13px]">
-        {(
-          [
-            ["sync", RefreshCw, "Sync"],
-            ["library", Folder, `Library (${items.length})`],
-            ["settings", SettingsIcon, "Account"],
-          ] as const
-        ).map(([id, Icon, label]) => (
-          <button
-            key={id}
-            onClick={() => setTab(id)}
-            aria-current={tab === id ? "page" : undefined}
-            className={`relative flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg transition-colors ${
-              tab === id ? "text-fg" : "text-muted hover:text-fg"
-            }`}
-          >
-            {tab === id && (
-              <motion.span
-                layoutId="popup-pill"
-                className="absolute inset-0 rounded-lg bg-fg/[0.07]"
-                transition={{ type: "spring", stiffness: 500, damping: 40 }}
-              />
-            )}
-            <Icon className="relative size-3.5" />
-            <span className="relative">{label}</span>
-          </button>
-        ))}
-      </nav>
-
-      <main className="flex-1 space-y-3 overflow-y-auto rounded-2xl border border-line bg-panel p-3">
-        {tab === "sync" && (
-          <>
-            {activeTab && (
-              <section className="bg-surface rounded-2xl border border-line p-3 space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <div className="size-8 rounded-lg bg-elevated border border-line flex items-center justify-center shrink-0 overflow-hidden">
-                    {hostname ? (
-                      <img
-                        src={`https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(hostname)}`}
-                        alt=""
-                        className="size-5 object-contain"
-                        onError={(e) =>
-                          ((e.target as HTMLElement).style.display = "none")
-                        }
-                      />
-                    ) : (
-                      <Globe className="size-4 text-muted" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3
-                      className="text-xs font-medium truncate text-fg"
-                      title={activeTab.title}
-                    >
-                      {activeTab.title || "Current tab"}
-                    </h3>
-                    <p className="text-[11px] text-muted truncate">
-                      {hostname || "Local page"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-elevated/60 rounded-lg p-2.5 space-y-2 border border-line/60">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted">Bookmark</span>
-                    <span
-                      className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
-                        isBookmarked
-                          ? "bg-accent/20 text-accent-soft"
-                          : "bg-line text-muted"
-                      }`}
-                    >
-                      {isBookmarked ? "Saved" : "Not saved"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted">Content</span>
-                    <span
-                      className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
-                        isCaptured
-                          ? "bg-emerald-500/20 text-emerald-400"
-                          : "bg-line text-muted"
-                      }`}
-                    >
-                      {isCaptured ? "Captured" : "Not captured yet"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted">Smart History</span>
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-line text-muted">
-                      {cfg.smartHistory
-                        ? `${cfg.dwellSeconds}s dwell threshold`
-                        : "Disabled"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleToggleBookmark}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
-                      isBookmarked
-                        ? "bg-elevated hover:bg-line text-muted hover:text-fg border border-line"
-                        : "bg-accent hover:bg-accent/90 text-on-accent shadow-xs"
-                    }`}
-                  >
-                    <Bookmark className="size-3.5" />
-                    <span>
-                      {isBookmarked ? "Remove bookmark" : "Save bookmark"}
-                    </span>
-                  </button>
-                  <button
-                    onClick={handleCaptureNow}
-                    disabled={capturing || isCaptured}
-                    className="flex-1 py-1.5 px-3 rounded-lg text-xs font-medium bg-elevated hover:bg-line text-fg border border-line transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  >
-                    {capturing ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Clock className="size-3.5" />
-                    )}
-                    <span>{isCaptured ? "Captured" : "Capture page"}</span>
-                  </button>
-                </div>
-              </section>
-            )}
-
-            {!isSignedIn ? (
-              <section className="bg-surface rounded-2xl border border-line p-4 space-y-3 text-center">
-                <div className="size-10 rounded-full bg-accent/15 border border-accent/20 flex items-center justify-center mx-auto text-accent">
-                  <GoogleIcon />
-                </div>
-                <div>
-                  <h4 className="text-xs font-medium text-fg">
-                    Google Sign-In Required
-                  </h4>
-                  <p className="text-[11px] text-muted mt-1 leading-relaxed">
-                    Sign in with your Google account to automatically sync your
-                    bookmarks and history.
-                  </p>
-                </div>
-                <button
-                  onClick={handleGoogleSignIn}
-                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-accent hover:bg-accent/90 text-on-accent transition-colors flex items-center justify-center gap-2 shadow-xs"
-                >
-                  <GoogleIcon />
-                  <span>Sign in with Google</span>
-                </button>
-              </section>
-            ) : (
-              <section className="bg-surface rounded-2xl border border-line p-3 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="text-xs font-medium text-fg">
-                      Two-Way Sync Active
-                    </h4>
-                    <p className="text-[11px] text-muted">
-                      {status.at
-                        ? `Last sync ${new Date(status.at).toLocaleTimeString()}`
-                        : "Syncs with your browser bar"}
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono font-medium text-accent-soft bg-accent/15 px-2 py-0.5 rounded-md">
-                    {status.count ?? items.length} synced
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between pt-1 border-t border-line/60">
-                  <span className="text-xs text-muted">
-                    Auto-sync on changes
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={cfg.autosync}
-                    onChange={(e) => {
-                      const next = e.target.checked;
-                      setCfg({ ...cfg, autosync: next });
-                      if (
-                        typeof chrome !== "undefined" &&
-                        chrome.storage?.local
-                      ) {
-                        chrome.storage.local.set({ autosync: next });
-                      }
-                    }}
-                    className="rounded border-line bg-elevated text-accent focus:ring-accent"
-                  />
-                </div>
-
-                <button
-                  onClick={handleSyncNow}
-                  disabled={syncing}
-                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-accent hover:bg-accent/90 text-on-accent transition-colors flex items-center justify-center gap-2 shadow-xs"
-                >
-                  <RefreshCw
-                    className={`size-3.5 ${syncing ? "animate-spin" : ""}`}
-                  />
-                  <span>{syncing ? "Syncing bookmarks..." : "Sync now"}</span>
-                </button>
-              </section>
-            )}
-          </>
-        )}
-
-        {tab === "library" && (
-          <div className="space-y-2.5">
-            <div className="relative">
-              <Search className="size-3.5 text-muted absolute left-2.5 top-2.5 pointer-events-none" />
-              <input
-                type="search"
-                placeholder="Search titles, URLs..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-surface border border-line rounded-lg text-xs text-fg placeholder:text-muted focus:border-accent outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5 max-h-[410px] overflow-y-auto pr-0.5">
-              {filteredItems.length === 0 ? (
-                <div className="py-8 text-center text-xs text-muted">
-                  No bookmarks found. Use Sync to pull from browser bar.
-                </div>
-              ) : (
-                filteredItems.map((b) => (
-                  <a
-                    key={b.id || b.url}
-                    href={b.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-between p-2 rounded-lg bg-surface hover:bg-elevated border border-line/60 transition-colors group"
-                  >
-                    <div className="min-w-0 flex-1 pr-2">
-                      <div className="text-xs font-medium text-fg truncate group-hover:text-accent-soft transition-colors">
-                        {b.title || b.url}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[10px] text-muted truncate">
-                        <span>{b.folder_path || "Root"}</span>
-                        <span>•</span>
-                        <span>{new URL(b.url).hostname}</span>
-                      </div>
-                    </div>
-                    <ExternalLink className="size-3.5 text-muted opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                  </a>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {tab === "settings" && (
-          <div className="space-y-3">
-            {isSignedIn ? (
-              <div className="bg-surface border border-line rounded-xl p-3.5 space-y-3">
-                <div className="flex items-center gap-3">
-                  {sessionUser?.picture ? (
-                    <img
-                      src={sessionUser.picture}
-                      alt=""
-                      className="size-10 rounded-full border border-line object-cover"
-                    />
-                  ) : (
-                    <div className="size-10 rounded-full bg-accent/20 text-accent flex items-center justify-center font-medium text-sm">
-                      {sessionUser?.name?.[0] || "U"}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-medium text-fg truncate">
-                      {sessionUser?.name || "Connected"}
-                    </div>
-                    <div className="text-[11px] text-muted truncate">
-                      {sessionUser?.email || "Account connected"}
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-medium mt-0.5">
-                      <span className="size-1.5 rounded-full bg-emerald-500" />
-                      <span>Connected with Google</span>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleSignOut}
-                  className="w-full py-1.5 px-3 rounded-lg text-xs font-medium bg-elevated hover:bg-line text-muted hover:text-fg border border-line transition-colors flex items-center justify-center gap-1.5"
-                >
-                  <LogOut className="size-3.5" />
-                  <span>Sign out</span>
-                </button>
-              </div>
-            ) : (
-              <div className="bg-surface border border-line rounded-xl p-4 text-center space-y-3">
-                <div className="size-12 rounded-2xl bg-elevated border border-line flex items-center justify-center mx-auto shadow-xs">
-                  <GoogleIcon />
-                </div>
-                <div>
-                  <h4 className="text-xs font-medium text-fg">
-                    Google Account
-                  </h4>
-                  <p className="text-[11px] text-muted mt-1 leading-relaxed">
-                    Sign in with Google to sync your bookmarks and history
-                    automatically.
-                  </p>
-                </div>
-                <button
-                  onClick={handleGoogleSignIn}
-                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-accent hover:bg-accent/90 text-on-accent transition-colors flex items-center justify-center gap-2 shadow-xs"
-                >
-                  <GoogleIcon />
-                  <span>Sign in with Google</span>
-                </button>
-              </div>
-            )}
-
-            <div className="bg-surface border border-line rounded-xl p-3 space-y-2">
-              <h4 className="text-xs font-medium text-fg">Preferences</h4>
-              <div className="flex items-center justify-between text-xs py-1">
-                <span className="text-muted">Smart History</span>
-                <input
-                  type="checkbox"
-                  checked={cfg.smartHistory}
-                  onChange={(e) => {
-                    const next = e.target.checked;
-                    setCfg({ ...cfg, smartHistory: next });
-                    if (
-                      typeof chrome !== "undefined" &&
-                      chrome.storage?.local
-                    ) {
-                      chrome.storage.local.set({ smartHistory: next });
-                    }
-                  }}
-                  className="rounded border-line bg-elevated text-accent focus:ring-accent"
-                />
-              </div>
-              <div className="flex items-center justify-between text-xs py-1 border-t border-line/60">
-                <span className="text-muted">Reading dwell time</span>
-                <select
-                  value={cfg.dwellSeconds}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    setCfg({ ...cfg, dwellSeconds: next });
-                    if (
-                      typeof chrome !== "undefined" &&
-                      chrome.storage?.local
-                    ) {
-                      chrome.storage.local.set({ dwellSeconds: next });
-                    }
-                  }}
-                  className="bg-elevated border border-line rounded-md px-2 py-1 text-xs text-fg outline-none"
-                >
-                  <option value={10}>10 seconds</option>
-                  <option value={30}>30 seconds</option>
-                  <option value={60}>60 seconds</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
+      <Tabs defaultValue="save" className="min-h-0 flex-1">
+        <TabsList className="w-full">
+          <TabsTrigger value="save">Save</TabsTrigger>
+          <TabsTrigger value="library">Library</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+        <TabsContent value="save" className="space-y-3 overflow-y-auto">
+          <SaveTab inbox={s.inboxFolder} folders={folders} library={s.libCache} api={api} />
+        </TabsContent>
+        <TabsContent value="library" className="min-h-0 overflow-y-auto">
+          <LibraryTab library={s.libCache} folders={folders} inbox={s.inboxFolder} api={api} onChange={sync} />
+        </TabsContent>
+        <TabsContent value="settings" className="space-y-3 overflow-y-auto">
+          <SettingsTab s={s} set={set} />
+        </TabsContent>
+      </Tabs>
+      <Toaster position="bottom-center" />
     </div>
+  );
+}
+
+type Api = (path: string, body?: object) => Promise<unknown>;
+
+function SaveTab({
+  inbox,
+  folders,
+  library,
+  api,
+}: {
+  inbox: string;
+  folders: string[];
+  library: Bookmark[];
+  api: Api;
+}) {
+  const [tab, setTab] = useState<chrome.tabs.Tab | null>(null);
+  const [folder, setFolder] = useState(inbox);
+  const [busy, setBusy] = useState("");
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => setTab(t ?? null));
+  }, []);
+  useEffect(() => setFolder(inbox), [inbox]);
+  const url = tab?.url ?? "";
+  const saved = library.filter((b) => b.url === url);
+  const web = /^https?:/.test(url);
+
+  const run = async (key: string, fn: () => Promise<unknown>, ok: string) => {
+    setBusy(key);
+    try {
+      await fn();
+      toast.success(ok);
+    } catch (e) {
+      toast.error(String(e instanceof Error ? e.message : e));
+    }
+    setBusy("");
+  };
+
+  return (
+    <>
+      <Card className="gap-3 py-3">
+        <CardContent className="space-y-3 px-3">
+          <div className="flex items-center gap-2.5">
+            {web && <img src={faviconOf(url)} alt="" className="size-5 rounded" />}
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{tab?.title || "This tab"}</p>
+              <p className="truncate text-xs text-muted-foreground">{web ? hostOf(url) : "This page can't be saved"}</p>
+            </div>
+          </div>
+          {saved.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {saved.map((b) => (
+                <Badge key={b.id} variant="secondary">
+                  <BookmarkCheck />
+                  {b.folder_path.split(" / ").pop()}
+                </Badge>
+              ))}
+            </div>
+          )}
+          <FolderPicker folders={folders} inbox={inbox} value={folder} onPick={setFolder} className="[&_[cmdk-list]]:max-h-32" />
+          <div className="flex gap-2">
+            <Button
+              className="flex-1"
+              disabled={!web || !!busy}
+              onClick={() =>
+                run(
+                  "save",
+                  async () => {
+                    const r = await send<{ ok: boolean; error?: string }>({
+                      type: "save-tab",
+                      url,
+                      title: tab?.title || url,
+                      folder,
+                    });
+                    if (!r.ok) throw new Error(r.error);
+                  },
+                  `Saved to ${folder.split(" / ").pop()}`,
+                )
+              }
+            >
+              {busy === "save" ? <Loader2 className="animate-spin" /> : <BookmarkPlus />}
+              Save
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!web || !!busy}
+              onClick={() =>
+                run(
+                  "capture",
+                  async () => {
+                    const r = await send<{ ok: boolean; error?: string }>({ type: "capture-now", tabId: tab?.id });
+                    if (!r.ok) throw new Error(r.error);
+                  },
+                  "Page text saved",
+                )
+              }
+            >
+              {busy === "capture" ? <Loader2 className="animate-spin" /> : <ScanText />}
+              Keep text
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+      <Card className="gap-2 py-3">
+        <CardContent className="space-y-2 px-3">
+          <Label htmlFor="quick-note">Quick note</Label>
+          <Textarea
+            id="quick-note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={web ? "A thought about this page…" : "Write something…"}
+            className="min-h-16"
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full"
+            disabled={!note.trim() || !!busy}
+            onClick={() =>
+              run(
+                "note",
+                async () => {
+                  await api("/v1/notes", {
+                    title: note.trim().split("\n")[0].slice(0, 80),
+                    body: web ? `${note.trim()}\n\nSource: ${url}` : note.trim(),
+                  });
+                  setNote("");
+                },
+                "Note saved",
+              )
+            }
+          >
+            <FileText />
+            Save note
+          </Button>
+        </CardContent>
+      </Card>
+    </>
+  );
+}
+
+function LibraryTab({
+  library,
+  folders,
+  inbox,
+  api,
+  onChange,
+}: {
+  library: Bookmark[];
+  folders: string[];
+  inbox: string;
+  api: Api;
+  onChange: () => void;
+}) {
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const shown = library
+    .filter((b) => !needle || `${b.title} ${b.url} ${b.folder_path}`.toLowerCase().includes(needle))
+    .slice(0, 100);
+  const act = async (path: string, body: object, ok: string) => {
+    await api(path, body);
+    toast.success(ok);
+    onChange();
+  };
+  return (
+    <div className="space-y-2">
+      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${library.length} bookmarks`} />
+      {shown.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Nothing found.</p>}
+      {shown.map((b) => (
+        <div key={b.id} className="flex items-center gap-2 rounded-md px-1 py-1.5 hover:bg-accent/50">
+          <img src={faviconOf(b.url)} alt="" className="size-4 rounded" />
+          <a href={b.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
+            <p className="truncate text-sm">{b.title || hostOf(b.url)}</p>
+            <p className="truncate text-xs text-muted-foreground">{b.folder_path}</p>
+          </a>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="Bookmark actions">
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => chrome.tabs.create({ url: b.url })}>
+                <ExternalLink />
+                Open
+              </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <FolderInput />
+                  Move to
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="max-h-64 overflow-y-auto">
+                  {[inbox, ...folders.filter((f) => f !== inbox)].map((f) => (
+                    <DropdownMenuItem
+                      key={f}
+                      disabled={f === b.folder_path}
+                      onSelect={() => act("/v1/bookmarks/move", { ids: [b.id], folder_path: f }, "Moved")}
+                    >
+                      {f}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => act("/v1/bookmarks/trash", { ids: [b.id] }, "Moved to trash")}
+              >
+                <Trash2 />
+                Move to trash
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SettingsTab({ s, set }: { s: Store; set: (p: Partial<Store>) => Promise<void> }) {
+  const row = "flex items-center justify-between gap-3";
+  return (
+    <>
+      <Card className="py-3">
+        <CardContent className="space-y-3 px-3">
+          <div className={row}>
+            <Label htmlFor="autosync">Sync bookmark changes instantly</Label>
+            <Switch id="autosync" checked={s.autosync} onCheckedChange={(autosync) => set({ autosync })} />
+          </div>
+          <div className={row}>
+            <Label htmlFor="smart">Remember pages I read</Label>
+            <Switch id="smart" checked={s.smartHistory} onCheckedChange={(smartHistory) => set({ smartHistory })} />
+          </div>
+          <div className={row}>
+            <Label>Count a page as read after</Label>
+            <Tabs value={String(s.dwellSeconds)} onValueChange={(v) => set({ dwellSeconds: Number(v) })}>
+              <TabsList>
+                {[10, 30, 60].map((n) => (
+                  <TabsTrigger key={n} value={String(n)}>
+                    {n}s
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="inbox">Inbox folder</Label>
+            <Input
+              id="inbox"
+              key={s.inboxFolder}
+              defaultValue={s.inboxFolder}
+              onBlur={(e) => {
+                const inbox = e.target.value.trim();
+                if (inbox && inbox !== s.inboxFolder)
+                  send({ type: "set-inbox", inbox }).then(() => toast.success("Inbox folder saved"));
+              }}
+            />
+          </div>
+        </CardContent>
+      </Card>
+      <Card className="py-3">
+        <CardContent className={`${row} px-3`}>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">{s.googleSession?.name || "Signed in"}</p>
+            <p className="truncate text-xs text-muted-foreground">{s.googleSession?.email}</p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => chrome.storage.local.remove(["googleSession", "token", "status"])}
+          >
+            <LogOut />
+            Sign out
+          </Button>
+        </CardContent>
+      </Card>
+    </>
   );
 }

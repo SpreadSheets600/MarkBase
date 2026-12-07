@@ -189,17 +189,36 @@ export function foldersOf(list: Bookmark[]): Folder[] {
   return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+type Tree = { links: Bookmark[]; dirs: Map<string, Tree> };
+
 export function exportHtml(list: Bookmark[]) {
   const esc = (s: string) =>
     s.replace(
       /[&<>"]/g,
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!,
     );
-  const body = list
-    .map((b) => `  <DT><A HREF="${esc(b.url)}">${esc(b.title || b.url)}</A>`)
-    .join("\n");
+  const root: Tree = { links: [], dirs: new Map() };
+  for (const b of list) {
+    let node = root;
+    for (const part of b.folder_path.split(" / ").filter(Boolean)) {
+      if (!node.dirs.has(part)) node.dirs.set(part, { links: [], dirs: new Map() });
+      node = node.dirs.get(part)!;
+    }
+    node.links.push(b);
+  }
+  const render = (t: Tree, pad: string): string =>
+    [
+      ...[...t.dirs].map(
+        ([name, sub]) =>
+          `${pad}<DT><H3>${esc(name)}</H3>\n${pad}<DL><p>\n${render(sub, pad + "  ")}${pad}</DL><p>\n`,
+      ),
+      ...t.links.map(
+        (b) =>
+          `${pad}<DT><A HREF="${esc(b.url)}" ADD_DATE="${Math.floor((b.date_added || 0) / 1000)}">${esc(b.title || b.url)}</A>\n`,
+      ),
+    ].join("");
   const blob = new Blob(
-    [`<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n${body}\n</DL><p>`],
+    [`<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n${render(root, "  ")}</DL><p>\n`],
     { type: "text/html" },
   );
   const a = document.createElement("a");

@@ -1,56 +1,46 @@
-import { Folder } from "lucide-react";
+import { FolderOpen } from "lucide-react";
 import { useDropTarget } from "@/lib/select";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
-import { FolderIcon } from "@/components/FolderIcon";
-import { Empty, PageHeader } from "./Header";
+import type { Folder } from "@/lib/api";
 import type { Route } from "@/lib/route";
+import { Card } from "@/components/ui/card";
+import { Empty, PageToolbar } from "./Header";
 
-function Tile({
-  f,
-  go,
-}: {
-  f: { name: string; short: string; count: number };
-  go: (r: Route) => void;
-}) {
+function Tile({ f, go }: { f: Folder; go: (r: Route) => void }) {
   const { move } = useStore();
   const drop = useDropTarget((ids) => move(ids, f.name));
+  const parent = f.name.split(" / ").slice(0, -1).join(" / ");
   return (
     <button
       {...drop.props}
       onClick={() => go({ k: "folder", name: f.name })}
-      className={cn(
-        "group block w-full rounded-2xl p-1 text-left transition-colors",
-        drop.over && "bg-accent/15 ring-2 ring-accent",
-      )}
+      className="text-left"
     >
-      <FolderIcon
-        name={f.name}
-        className="w-full"
-      />
-      <div className="mt-2 flex items-baseline justify-between gap-2 px-1">
-        <span className="truncate text-sm font-medium">{f.short}</span>
-        <span className="font-mono text-xs text-subtle">{f.count}</span>
-      </div>
+      <Card
+        className={cn(
+          "gap-3 p-4 transition-colors hover:border-input",
+          drop.over && "border-primary bg-primary/10",
+        )}
+      >
+        <FolderOpen className="size-6 text-primary" />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium">{f.short}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {f.count} · {parent || "Top level"}
+          </p>
+        </div>
+      </Card>
     </button>
   );
 }
 
-export function Collections({
-  go,
-  onAdd,
-}: {
-  go: (r: Route) => void;
-  onAdd: () => void;
-}) {
+export function Collections({ go }: { go: (r: Route) => void }) {
   const { folders } = useStore();
   return (
     <>
-      <PageHeader
-        title="Collections"
-        subtitle={`${folders.length} collection${folders.length === 1 ? "" : "s"}`}
-        icon={<Folder className="size-5 text-muted" />}
-        onAdd={onAdd}
+      <PageToolbar
+        subtitle={`${folders.length} collection${folders.length === 1 ? "" : "s"}. Drop bookmarks on one to move them.`}
       />
       {folders.length === 0 ? (
         <Empty
@@ -58,11 +48,9 @@ export function Collections({
           body="Folders from your browser bookmarks show up here after the first sync."
         />
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-          {folders.map((f, i) => (
-            <div key={f.name}>
-              <Tile f={f} go={go} />
-            </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {folders.map((f) => (
+            <Tile key={f.name} f={f} go={go} />
           ))}
         </div>
       )}

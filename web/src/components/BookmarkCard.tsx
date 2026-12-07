@@ -1,13 +1,11 @@
-import { useState } from "react";
-import * as M from "@radix-ui/react-dropdown-menu";
+import { useState, type MouseEvent } from "react";
 import {
-  Check as Check_,
+  Check,
   Copy,
   ExternalLink,
   FolderInput,
-  Link2,
-  Pencil,
   MoreHorizontal,
+  Pencil,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -15,13 +13,25 @@ import { folderShort, type Bookmark } from "@/lib/api";
 import { faviconOf, hostOf, cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { startDrag, useSelection } from "@/lib/select";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { AddDialog } from "./AddDialog";
 
 export function Thumb({ b, className }: { b: Bookmark; className?: string }) {
   const [bad, setBad] = useState(false);
-  const host = hostOf(b.url);
   return (
-    <div className={cn("relative overflow-hidden bg-elevated", className)}>
+    <div className={cn("relative overflow-hidden bg-muted", className)}>
       {b.image && !bad ? (
         <img
           src={b.image}
@@ -32,110 +42,80 @@ export function Thumb({ b, className }: { b: Bookmark; className?: string }) {
           className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
       ) : (
-        <div className="grid size-full place-items-center bg-elevated">
-          <div className="flex flex-col items-center gap-2">
-            <img src={faviconOf(b.url)} alt="" className="size-8 rounded-md" />
-            <span className="max-w-[80%] truncate font-mono text-[11px] text-subtle">
-              {host}
-            </span>
-          </div>
+        <div className="grid size-full place-items-center">
+          <img src={faviconOf(b.url)} alt="" className="size-8 rounded-md" />
         </div>
       )}
     </div>
   );
 }
 
-const item =
-  "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-muted outline-none data-[highlighted]:bg-fg/[0.07] data-[highlighted]:text-fg";
-
 export function CardMenu({ b }: { b: Bookmark }) {
   const { folders, trash, move } = useStore();
   const [editing, setEditing] = useState(false);
   return (
     <>
-      <M.Root modal={false}>
-        <M.Trigger
-          aria-label="Bookmark actions"
-          className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-bg text-muted transition-colors hover:border-line-strong hover:text-fg data-[state=open]:text-fg"
-        >
-          <MoreHorizontal className="size-4" />
-        </M.Trigger>
-        <M.Portal>
-          <M.Content
-            align="end"
-            sideOffset={6}
-            className="z-50 min-w-[200px] rounded-xl border border-line-strong bg-surface p-1.5 shadow-2xl shadow-black/60"
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label="Bookmark actions">
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuItem onSelect={() => window.open(b.url, "_blank", "noopener")}>
+            <ExternalLink />
+            Open in new tab
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setEditing(true)}>
+            <Pencil />
+            Edit
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              navigator.clipboard.writeText(b.url);
+              toast.success("Link copied");
+            }}
           >
-            <M.Item
-              className={item}
-              onSelect={() => window.open(b.url, "_blank", "noopener")}
-            >
-              <ExternalLink className="size-4" />
-              Open in new tab
-            </M.Item>
-            <M.Item className={item} onSelect={() => setEditing(true)}>
-              <Pencil className="size-4" />
-              Edit
-            </M.Item>
-            <M.Item
-              className={item}
-              onSelect={() => {
-                navigator.clipboard?.writeText(b.url);
-                toast.success("Link copied");
-              }}
-            >
-              <Copy className="size-4" />
-              Copy link
-            </M.Item>
-            <M.Sub>
-              <M.SubTrigger className={item}>
-                <FolderInput className="size-4" />
-                Move to collection
-              </M.SubTrigger>
-              <M.Portal>
-                <M.SubContent
-                  sideOffset={8}
-                  className="z-50 max-h-72 min-w-[180px] overflow-y-auto rounded-xl border border-line-strong bg-surface p-1.5 shadow-2xl shadow-black/60"
+            <Copy />
+            Copy link
+          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <FolderInput />
+              Move to collection
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
+              {folders.map((f) => (
+                <DropdownMenuItem
+                  key={f.name}
+                  disabled={f.name === b.folder_path}
+                  onSelect={() => move([b.id], f.name)}
                 >
-                  {folders.map((f) => (
-                    <M.Item
-                      key={f.name}
-                      className={cn(
-                        item,
-                        f.name === b.folder_path && "opacity-40",
-                      )}
-                      onSelect={() => move([b.id], f.name)}
-                    >
-                      {f.short}
-                    </M.Item>
-                  ))}
-                </M.SubContent>
-              </M.Portal>
-            </M.Sub>
-            <M.Separator className="my-1 h-px bg-line" />
-            <M.Item
-              className={cn(item, "data-[highlighted]:text-red-300")}
-              onSelect={() => trash([b.id])}
-            >
-              <Trash2 className="size-4" />
-              Move to trash
-            </M.Item>
-          </M.Content>
-        </M.Portal>
-      </M.Root>
+                  {f.name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => trash([b.id])}>
+            <Trash2 />
+            Move to trash
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <AddDialog open={editing} onOpenChange={setEditing} bookmark={b} />
     </>
   );
 }
 
-function Check({
+function SelectBox({
   on,
-  show,
   onClick,
+  className,
 }: {
   on: boolean;
-  show: boolean;
-  onClick: (e: React.MouseEvent) => void;
+  onClick: (e: MouseEvent) => void;
+  className?: string;
 }) {
   return (
     <button
@@ -144,135 +124,97 @@ function Check({
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        "absolute left-2 top-2 z-10 grid size-6 place-items-center rounded-md border backdrop-blur transition-all",
+        "grid size-5 shrink-0 place-items-center rounded-md border transition-colors",
         on
-          ? "border-accent bg-accent text-on-accent"
-          : "border-white/25 bg-black/50 text-transparent hover:border-white/60",
-        show || on
-          ? "opacity-100"
-          : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-input bg-background/80 text-transparent backdrop-blur",
+        className,
       )}
     >
-      <Check_ className="size-3.5" strokeWidth={3} />
+      <Check className="size-3" strokeWidth={3} />
     </button>
   );
 }
 
-export function BookmarkCard({ b, order }: { b: Bookmark; order: string[] }) {
-  const host = hostOf(b.url);
+function useActivate(b: Bookmark, order: string[]) {
   const sel = useSelection();
   const picked = sel.ids.has(b.id);
-  const activate = (e: React.MouseEvent) => {
-    if (sel.on) {
-      e.preventDefault();
-      sel.toggle(b.id, order, e.shiftKey);
-    }
+  const toggle = (e: MouseEvent) => {
+    e.preventDefault();
+    sel.toggle(b.id, order, e.shiftKey);
   };
+  const activate = (e: MouseEvent) => sel.on && toggle(e);
+  const drag = {
+    draggable: true,
+    onDragStart: (e: React.DragEvent) =>
+      startDrag(e, sel.dragIds(b.id), b.title || hostOf(b.url)),
+  };
+  return { sel, picked, toggle, activate, drag };
+}
+
+export function BookmarkCard({ b, order }: { b: Bookmark; order: string[] }) {
+  const { sel, picked, toggle, activate, drag } = useActivate(b, order);
+  const host = hostOf(b.url);
   return (
-    <article
+    <Card
       data-nav
       tabIndex={0}
-      draggable
-      onDragStart={(e) => startDrag(e, sel.dragIds(b.id), b.title || host)}
+      {...drag}
       className={cn(
-        "group rounded-2xl border bg-surface p-2 transition-colors",
-        picked
-          ? "border-accent ring-2 ring-accent/40"
-          : "border-line hover:border-line-strong",
+        "group gap-0 overflow-hidden py-0 transition-colors hover:border-input",
+        picked && "border-primary ring-2 ring-primary/30",
       )}
     >
       <div className="relative">
-        <Check
+        <SelectBox
           on={picked}
-          show={sel.on}
-          onClick={(e) => {
-            e.preventDefault();
-            sel.toggle(b.id, order, e.shiftKey);
-          }}
+          onClick={toggle}
+          className={cn(
+            "absolute left-2 top-2 z-10",
+            !sel.on && !picked && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+          )}
         />
-        <a
-          href={b.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          draggable={false}
-          onClick={activate}
-          className="block"
-        >
-          <Thumb
-            b={b}
-            className="aspect-[16/10] rounded-lg border border-line"
-          />
+        <a href={b.url} target="_blank" rel="noopener noreferrer" draggable={false} onClick={activate}>
+          <Thumb b={b} className="aspect-[16/10]" />
         </a>
       </div>
-      <div className="flex items-center gap-2 px-1.5 pb-0.5 pt-2.5">
+      <div className="flex items-start gap-2 p-3">
         <a
           href={b.url}
           target="_blank"
           rel="noopener noreferrer"
           draggable={false}
           onClick={activate}
-          className="flex min-w-0 flex-1 items-center gap-1.5"
+          className="min-w-0 flex-1"
           title={b.title}
         >
-          <span className="truncate text-[14px] font-medium">
-            {b.title || host}
-          </span>
-          <Link2 className="size-3.5 shrink-0 text-subtle" />
+          <p className="truncate text-sm font-medium">{b.title || host}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {host}
+            {b.folder_path && ` · ${folderShort(b.folder_path)}`}
+          </p>
         </a>
         <CardMenu b={b} />
       </div>
-      {b.folder_path && (
-        <p className="px-1.5 pb-1 text-[11px] text-subtle">
-          {folderShort(b.folder_path)}
-        </p>
-      )}
-    </article>
+    </Card>
   );
 }
 
 export function BookmarkRow({ b, order }: { b: Bookmark; order: string[] }) {
+  const { sel, picked, toggle, activate, drag } = useActivate(b, order);
   const host = hostOf(b.url);
-  const sel = useSelection();
-  const picked = sel.ids.has(b.id);
-  const activate = (e: React.MouseEvent) => {
-    if (sel.on) {
-      e.preventDefault();
-      sel.toggle(b.id, order, e.shiftKey);
-    }
-  };
   return (
     <div
       data-nav
       tabIndex={0}
-      draggable
-      onDragStart={(e) => startDrag(e, sel.dragIds(b.id), b.title || host)}
+      {...drag}
       className={cn(
-        "group flex items-center gap-3 px-3 py-[var(--row-py)] transition-colors hover:bg-fg/[0.03]",
-        picked && "bg-accent/10",
+        "group flex items-center gap-3 px-3 py-[var(--row-py)] transition-colors hover:bg-accent/50",
+        picked && "bg-primary/10",
       )}
     >
-      {sel.on && (
-        <button
-          type="button"
-          aria-label={picked ? "Deselect bookmark" : "Select bookmark"}
-          aria-pressed={picked}
-          onClick={(e) => sel.toggle(b.id, order, e.shiftKey)}
-          className={cn(
-            "grid size-5 shrink-0 place-items-center rounded-md border",
-            picked
-              ? "border-accent bg-accent text-on-accent"
-              : "border-line-strong text-transparent",
-          )}
-        >
-          <Check_ className="size-3" strokeWidth={3} />
-        </button>
-      )}
-      <img
-        src={faviconOf(b.url)}
-        alt=""
-        className="size-5 rounded"
-        draggable={false}
-      />
+      {sel.on && <SelectBox on={picked} onClick={toggle} />}
+      <img src={faviconOf(b.url)} alt="" className="size-5 rounded" draggable={false} />
       <a
         href={b.url}
         target="_blank"
@@ -283,16 +225,16 @@ export function BookmarkRow({ b, order }: { b: Bookmark; order: string[] }) {
       >
         <p className="truncate text-sm">{b.title || host}</p>
         {b.description && (
-          <p className="truncate text-xs text-subtle">{b.description}</p>
+          <p className="truncate text-xs text-muted-foreground">{b.description}</p>
         )}
       </a>
-      <span className="hidden truncate font-mono text-xs text-subtle sm:block sm:max-w-[180px]">
+      <span className="hidden truncate text-xs text-muted-foreground sm:block sm:max-w-[180px]">
         {host}
       </span>
       {b.folder_path && (
-        <span className="hidden rounded-full border border-line px-2 py-0.5 text-[11px] text-muted md:block">
+        <Badge variant="outline" className="hidden md:inline-flex">
           {folderShort(b.folder_path)}
-        </span>
+        </Badge>
       )}
       <CardMenu b={b} />
     </div>

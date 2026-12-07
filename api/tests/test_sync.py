@@ -78,30 +78,30 @@ def bm(url, title, folder="Bar"):
 def test_fresh_client_does_not_overwrite_edits_or_resurrect_trash():
     db = D1()
     push(db, 0, [bm("https://a.dev", "A"), bm("https://b.dev", "B")])
-    a, b = (sync.key_of("Bar", u) for u in ("https://a.dev", "https://b.dev"))
+    a, b = (sync.key_of("Bar", u) for u in ("https://a.dev/", "https://b.dev/"))
     asyncio.run(sync.update_bookmark(db, {"id": a, "title": "A edited"}))
     asyncio.run(sync.set_state(db, [b], 1))
 
     feed = push(db, 0, [bm("https://a.dev", "A"), bm("https://b.dev", "B")])
 
-    assert live(db) == {("Bar", "https://a.dev"): "A edited"}
+    assert live(db) == {("Bar", "https://a.dev/"): "A edited"}
     sent = {c["url"]: c for c in feed["changes"]}
-    assert sent["https://a.dev"]["title"] == "A edited"
-    assert sent["https://b.dev"]["deleted"] == 1
+    assert sent["https://a.dev/"]["title"] == "A edited"
+    assert sent["https://b.dev/"]["deleted"] == 1
 
 
 def test_client_edit_lands_when_row_unchanged_since_its_cursor():
     db = D1()
     cursor = push(db, 0, [bm("https://a.dev", "A")])["cursor"]
     push(db, cursor, [bm("https://a.dev", "A2")])
-    assert live(db) == {("Bar", "https://a.dev"): "A2"}
+    assert live(db) == {("Bar", "https://a.dev/"): "A2"}
 
 
 def test_browser_move_does_not_leave_a_copy_in_trash():
     db = D1()
     cursor = push(db, 0, [bm("https://a.dev", "A")])["cursor"]
     push(db, cursor, [bm("https://a.dev", "A", "Tools")], [bm("https://a.dev", "A")])
-    assert live(db) == {("Tools", "https://a.dev"): "A"}
+    assert live(db) == {("Tools", "https://a.dev/"): "A"}
     assert trash(db) == []
 
 
@@ -119,11 +119,23 @@ def test_rename_and_delete_folder_cover_subfolders():
 
     asyncio.run(sync.rename_folder(db, "Bar / Dev", "Bar / Code"))
     assert set(live(db)) == {
-        ("Bar / Code", "https://a.dev"),
-        ("Bar / Code / Js", "https://b.dev"),
-        ("Bar / Devops", "https://c.dev"),
+        ("Bar / Code", "https://a.dev/"),
+        ("Bar / Code / Js", "https://b.dev/"),
+        ("Bar / Devops", "https://c.dev/"),
     }
 
     asyncio.run(sync.delete_folder(db, "Bar / Code"))
-    assert set(live(db)) == {("Bar / Devops", "https://c.dev")}
+    assert set(live(db)) == {("Bar / Devops", "https://c.dev/")}
     assert len(trash(db)) == 2
+
+
+def test_urls_are_stored_the_way_browsers_store_them():
+    db = D1()
+    db.conn.execute(
+        "INSERT INTO bookmarks (id, title, url, folder_path, deleted, updated_at) VALUES (?, 'A', 'https://a.dev', 'Bar', 0, 1)",
+        (sync.key_of("Bar", "https://a.dev"),),
+    )
+    assert live(db) == {("Bar", "https://a.dev/"): "A"}
+    cursor = push(db, 0)["cursor"]
+    push(db, cursor, [bm("https://a.dev/", "A2")])
+    assert live(db) == {("Bar", "https://a.dev/"): "A2"}

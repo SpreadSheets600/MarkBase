@@ -1,13 +1,22 @@
 import { useEffect, useState } from "react";
-import { Link2, Loader2, Plus, Type } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Loader2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import type { Bookmark } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { FolderPicker } from "./FolderPicker";
 
-const DEFAULT = "Bookmarks bar";
+const withScheme = (u: string) =>
+  /^[a-z][a-z\d+.-]*:\/\//i.test(u) ? u : `https://${u}`;
 
 export function AddDialog({
   open,
@@ -20,154 +29,82 @@ export function AddDialog({
   folder?: string;
   bookmark?: Bookmark;
 }) {
-  const { add, edit, folders } = useStore();
+  const { add, edit, inbox, folders } = useStore();
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
-  const [col, setCol] = useState(folder || DEFAULT);
-  const [creating, setCreating] = useState(false);
-  const [custom, setCustom] = useState("");
+  const [col, setCol] = useState(folder || inbox);
   const [busy, setBusy] = useState(false);
-  const href = /^[a-z][a-z\d+.-]*:\/\//i.test(url.trim())
-    ? url.trim()
-    : `https://${url.trim()}`;
+  const href = withScheme(url.trim());
   const valid = /^https?:\/\/[^\s/]+\.\S+/.test(href);
-  const names = [
-    DEFAULT,
-    ...folders.map((f) => f.name).filter((n) => n !== DEFAULT),
-  ];
-  if (!names.includes(col) && !creating) names.push(col);
 
   useEffect(() => {
     if (!open) return;
-    setCol(bookmark?.folder_path || folder || DEFAULT);
+    setCol(bookmark?.folder_path || folder || inbox);
     setUrl(bookmark?.url ?? "");
     setTitle(bookmark && bookmark.title !== bookmark.url ? bookmark.title : "");
-    setCreating(false);
-    setCustom("");
-  }, [open, folder, bookmark]);
-
-  useEffect(() => {
-    if (!open || url || bookmark) return;
+    if (bookmark) return;
     navigator.clipboard
       ?.readText()
-      .then((t) => {
-        if (/^https?:\/\/\S+$/.test(t.trim())) setUrl(t.trim());
-      })
+      .then((t) => /^https?:\/\/\S+$/.test(t.trim()) && setUrl(t.trim()))
       .catch(() => {});
-  }, [open]);
+  }, [open, folder, bookmark, inbox]);
 
-  const chip = (on: boolean) =>
-    cn(
-      "inline-flex h-9 shrink-0 items-center gap-2 rounded-[11px] border px-3 text-[13px] transition-colors",
-      on
-        ? "border-accent/60 bg-accent/15 text-fg"
-        : "border-line text-muted hover:text-fg",
-    );
+  const submit = async () => {
+    setBusy(true);
+    const ok = bookmark
+      ? await edit(bookmark.id, { title: title.trim(), url: href, folder_path: col })
+      : await add(href, title.trim(), col);
+    setBusy(false);
+    if (ok) onOpenChange(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        title={bookmark ? "Edit bookmark" : "New bookmark"}
-        description={
-          bookmark
-            ? "Changes sync to all your devices."
-            : "Saved to your library and synced everywhere."
-        }
-      >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{bookmark ? "Edit bookmark" : "New bookmark"}</DialogTitle>
+          <DialogDescription>
+            {bookmark
+              ? "Changes sync to all your devices."
+              : "Saved to your library and synced everywhere."}
+          </DialogDescription>
+        </DialogHeader>
         <form
-          className="space-y-3"
-          onSubmit={async (e) => {
+          className="grid gap-4"
+          onSubmit={(e) => {
             e.preventDefault();
-            setBusy(true);
-            try {
-              const target = creating && custom.trim() ? custom.trim() : col;
-              if (bookmark) {
-                await edit(bookmark.id, {
-                  title: title.trim(),
-                  url: href,
-                  folder_path: target,
-                });
-              } else {
-                await add(href, title.trim(), target);
-              }
-              setUrl("");
-              setTitle("");
-              onOpenChange(false);
-            } catch {
-            } finally {
-              setBusy(false);
-            }
+            if (valid) submit();
           }}
         >
-          <div className="relative">
-            <Link2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
+          <div className="grid gap-2">
+            <Label htmlFor="bm-url">Link</Label>
             <Input
+              id="bm-url"
               autoFocus
-              className="pl-9"
-              placeholder="Paste a link"
+              placeholder="example.com/article"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              aria-label="URL"
             />
           </div>
-          <div className="relative">
-            <Type className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
+          <div className="grid gap-2">
+            <Label htmlFor="bm-title">Title</Label>
             <Input
-              className="pl-9"
-              placeholder="Title (optional)"
+              id="bm-title"
+              placeholder="Optional, filled in from the page"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              aria-label="Title"
             />
           </div>
-
-          <p className="pt-2 text-[11px] font-medium text-subtle">Collection</p>
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {names.map((n) => (
-              <button
-                type="button"
-                key={n}
-                ref={(el) => {
-                  if (el && !creating && col === n)
-                    el.scrollIntoView({ block: "nearest", inline: "center" });
-                }}
-                onClick={() => {
-                  setCol(n);
-                  setCreating(false);
-                }}
-                className={chip(!creating && col === n)}
-              >
-                {n.split(" / ").pop()}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setCreating(true)}
-              className={chip(creating)}
-            >
-              <Plus className="size-3.5" />
-              New
-            </button>
+          <div className="grid gap-2">
+            <Label>Collection</Label>
+            <FolderPicker folders={folders.map((f) => f.name)} inbox={inbox} value={col} onPick={setCol} />
           </div>
-          {creating && (
-            <Input
-              autoFocus
-              placeholder="Collection name"
-              value={custom}
-              onChange={(e) => setCustom(e.target.value)}
-              aria-label="New collection"
-            />
-          )}
-
-          <Button
-            type="submit"
-            variant="accent"
-            className="mt-2 h-11 w-full text-[14px]"
-            disabled={!valid || busy}
-          >
-            {busy ? <Loader2 className="animate-spin" /> : null}
-            {busy ? "Saving…" : bookmark ? "Save changes" : "Save bookmark"}
-          </Button>
+          <DialogFooter>
+            <Button type="submit" disabled={!valid || busy}>
+              {busy && <Loader2 className="animate-spin" />}
+              {bookmark ? "Save changes" : "Save bookmark"}
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

@@ -69,9 +69,9 @@ class _ShellState extends State<Shell> {
                 Container(
                   padding: const EdgeInsets.all(5),
                   decoration: BoxDecoration(
-                    color: c.surface,
+                    color: c.card,
                     borderRadius: BorderRadius.circular(40),
-                    border: Border.all(color: c.lineStrong),
+                    border: Border.all(color: c.input),
                   ),
                   child: Row(children: [
                     for (final (i, t) in tabs.indexed)
@@ -81,7 +81,7 @@ class _ShellState extends State<Shell> {
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
                           width: 46, height: 42,
-                          decoration: BoxDecoration(color: _tab == i ? c.elevated : Colors.transparent, borderRadius: BorderRadius.circular(30)),
+                          decoration: BoxDecoration(color: _tab == i ? c.muted : Colors.transparent, borderRadius: BorderRadius.circular(30)),
                           child: Icon(_tab == i ? t.$2 : t.$1, size: 21, color: _tab == i ? scheme.foreground : scheme.mutedForeground),
                         ),
                       ),
