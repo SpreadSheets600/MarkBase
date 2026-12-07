@@ -265,7 +265,7 @@ class _FolderPainter extends CustomPainter {
 }
 
 class MbField extends StatefulWidget {
-  const MbField({super.key, required this.controller, required this.hint, this.icon, this.keyboardType, this.trailing, this.autofocus = false, this.onSubmitted});
+  const MbField({super.key, required this.controller, required this.hint, this.icon, this.keyboardType, this.trailing, this.autofocus = false, this.onSubmitted, this.onChanged});
   final TextEditingController controller;
   final String hint;
   final IconData? icon;
@@ -273,6 +273,7 @@ class MbField extends StatefulWidget {
   final Widget? trailing;
   final bool autofocus;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
 
   @override
   State<MbField> createState() => _MbFieldState();
@@ -315,6 +316,7 @@ class _MbFieldState extends State<MbField> {
             autofocus: widget.autofocus,
             keyboardType: widget.keyboardType,
             onSubmitted: widget.onSubmitted,
+            onChanged: widget.onChanged,
             cursorColor: scheme.primary,
             style: GoogleFonts.geist(fontSize: 14.5, color: scheme.foreground),
             decoration: InputDecoration.collapsed(hintText: widget.hint, hintStyle: GoogleFonts.geist(fontSize: 14.5, color: scheme.mutedForeground)),

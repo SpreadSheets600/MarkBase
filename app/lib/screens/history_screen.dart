@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -6,6 +8,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../widgets.dart';
 
 String _ago(int t) {
   final m = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(t)).inMinutes;
@@ -26,7 +29,11 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   final _api = MarkBaseApi();
+  final _q = TextEditingController();
+  Timer? _debounce;
   List<PageEntry>? _pages;
+  List<String> _devices = [];
+  String _device = '';
   String? _error;
 
   @override
@@ -35,13 +42,36 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _q.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
+    final q = _q.text.trim();
     try {
-      final p = await _api.pages();
-      if (mounted) setState(() { _pages = p; _error = null; });
+      if (q.isEmpty) {
+        final r = await _api.pages(device: _device);
+        if (mounted) setState(() { _pages = r.pages; _devices = r.devices; _error = null; });
+      } else {
+        final p = await _api.searchHistory(q, device: _device);
+        if (mounted && q == _q.text.trim()) setState(() { _pages = p; _error = null; });
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() { _error = e.message; _pages ??= []; });
     }
+  }
+
+  void _search(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 280), _load);
+  }
+
+  void _pick(String device) {
+    setState(() => _device = device);
+    _load();
   }
 
   @override
@@ -59,6 +89,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
             const SizedBox(height: 2),
             Text('Pages you read, on every device', style: GoogleFonts.geist(fontSize: 13, color: scheme.mutedForeground)),
             const SizedBox(height: 16),
+            MbField(controller: _q, hint: 'Search what you read', icon: Icons.search_rounded, onChanged: _search),
+            if (_devices.isNotEmpty)
+              SizedBox(
+                height: 48,
+                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(top: 10), children: [
+                  for (final (label, value) in [('All devices', ''), for (final d in _devices) (d, d)])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(label: Text(label), selected: _device == value, onSelected: (_) => _pick(value)),
+                    ),
+                ]),
+              ),
+            const SizedBox(height: 12),
             if (pages == null)
               const Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
             else if (pages.isEmpty)

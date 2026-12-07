@@ -72,10 +72,10 @@ Status: yes, no, n/a. Update in the same PR as the feature.
 | Move between collections | yes | yes (drag) | yes (Move to…) | yes (Move to…) |
 | Rename and delete collections | yes | yes | n/a | yes |
 | Configurable inbox folder | yes | yes | yes | yes |
-| Cross-device history search | yes | yes | no | partial |
+| Cross-device history search | yes | yes | no | yes |
 | Snippets, images, files | yes | yes | partial | no |
 | Offline cache and queue | n/a | n/a | n/a | partial (cached library, no edit queue) |
-| Today / resurfacing / reading queue | yes | yes | no | no |
+| Today / resurfacing / reading queue | yes | yes | no | yes |
 
 ## Open decisions
 

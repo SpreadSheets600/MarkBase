@@ -128,8 +128,17 @@ class MarkBaseApi {
   }
 
   Future<int> enrich() async => ((await _req('POST', '/v1/enrich', {'limit': 8}))['done'] as num?)?.toInt() ?? 0;
-  Future<List<PageEntry>> pages() async =>
-      ((await _req('GET', '/v1/pages'))['pages'] as List? ?? []).map((j) => PageEntry.fromJson(j as Map<String, dynamic>)).toList();
+  Future<({List<PageEntry> pages, List<String> devices})> pages({String device = ''}) async {
+    final r = await _req('GET', device.isEmpty ? '/v1/pages' : '/v1/pages?device=${Uri.encodeComponent(device)}');
+    return (pages: _pageList(r['pages']), devices: (r['devices'] as List? ?? []).cast<String>());
+  }
+  Future<List<PageEntry>> searchHistory(String q, {String device = ''}) async {
+    final query = ['in:history', if (device.isNotEmpty) 'device:"$device"', q].join(' ');
+    return _pageList((await _req('GET', '/v1/search?q=${Uri.encodeComponent(query)}'))['pages']);
+  }
+  List<PageEntry> _pageList(Object? j) => (j as List? ?? []).map((e) => PageEntry.fromJson(e as Map<String, dynamic>)).toList();
+  Future<Map<String, dynamic>> today() => _req('GET', '/v1/today');
+  Future<void> markRead(List<String> ids) => _req('POST', '/v1/bookmarks/read', {'ids': ids, 'read': true});
   Future<PageInfo> pageInfo(String url) async => PageInfo.fromJson(await _req('GET', '/v1/page?url=${Uri.encodeComponent(url)}'));
   Future<void> forgetPage(String url) => _req('DELETE', '/v1/pages?url=${Uri.encodeComponent(url)}');
   Future<void> addBookmark(String url, String title, String folder) =>
