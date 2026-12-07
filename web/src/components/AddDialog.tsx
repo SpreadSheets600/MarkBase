@@ -18,7 +18,6 @@ export function AddDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
   folder?: string;
-  /** When set, the dialog edits this bookmark instead of adding a new one. */
   bookmark?: Bookmark;
 }) {
   const { add, edit, folders } = useStore();
@@ -95,7 +94,6 @@ export function AddDialog({
               setTitle("");
               onOpenChange(false);
             } catch {
-              // the store already showed an error toast
             } finally {
               setBusy(false);
             }

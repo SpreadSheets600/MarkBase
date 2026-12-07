@@ -241,9 +241,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 }
 
-/// Same folder the share sheet, extension and dashboard save into.
-
-/// Filter pill matching the dashboard's nav-row look (active = white/7% fill).
 class _Pill extends StatelessWidget {
   const _Pill({required this.label, required this.count, required this.on, required this.onTap, this.icon});
   final String label;

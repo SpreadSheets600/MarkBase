@@ -4,8 +4,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'tokens.dart';
 
-/// MarkBase visual language: graphite surfaces, one amber accent, hairline borders.
-/// Values come from design/tokens.json (see DESIGN.md), the same source as the dashboard.
 abstract final class MarkBaseTheme {
   static ShadColorScheme _scheme(MarkBaseColors c) => ShadColorScheme(
         background: c.bg,
@@ -33,7 +31,6 @@ abstract final class MarkBaseTheme {
   static final lightScheme = _scheme(MarkBaseColors.light);
   static final darkScheme = _scheme(MarkBaseColors.dark);
 
-  /// Tokens the shadcn scheme has no slot for (panel, elevated, subtle, line).
   static MarkBaseColors of(BuildContext context) =>
       isDark(context) ? MarkBaseColors.dark : MarkBaseColors.light;
 
@@ -51,7 +48,6 @@ abstract final class MarkBaseTheme {
   static ShadThemeData light() => _theme(Brightness.light, MarkBaseColors.light);
   static ShadThemeData dark() => _theme(Brightness.dark, MarkBaseColors.dark);
 
-  /// Material fallback theme, so RefreshIndicator / InkWell match the shell.
   static ThemeData material(Brightness brightness) {
     final c = brightness == Brightness.dark ? MarkBaseColors.dark : MarkBaseColors.light;
     return ThemeData(

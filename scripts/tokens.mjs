@@ -1,5 +1,3 @@
-// Generates web/src/tokens.css and app/lib/tokens.dart from design/tokens.json.
-// Run after editing the JSON: node scripts/tokens.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 
 const tokens = JSON.parse(readFileSync("design/tokens.json", "utf8"));

@@ -39,9 +39,7 @@ dark.addEventListener("change", apply);
 
 export const setPrefs = (p: Partial<Prefs>) => {
   cache = { ...cache, ...p };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
-  } catch {}
+  localStorage.setItem(KEY, JSON.stringify(cache));
   apply();
   subs.forEach((f) => f());
 };

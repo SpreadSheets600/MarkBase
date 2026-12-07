@@ -12,11 +12,9 @@ Future<void> main() async {
   await themeController.hydrate();
   final api = MarkBaseApi();
   final links = AppLinks();
-  try {
-    final first = await links.getInitialLink();
-    if (first != null) await api.handleAuthLink(first);
-  } catch (_) {}
-  links.uriLinkStream.listen(api.handleAuthLink, onError: (_) {});
+  final first = await links.getInitialLink();
+  if (first != null) await api.handleAuthLink(first);
+  links.uriLinkStream.listen(api.handleAuthLink);
   runApp(const MarkBaseApp());
 }
 
@@ -34,8 +32,6 @@ class MarkBaseApp extends StatelessWidget {
         theme: MarkBaseTheme.light(),
         darkTheme: MarkBaseTheme.dark(),
         home: const Shell(),
-        // Material umbrella so RefreshIndicator / InkWell behave nicely
-        // inside the shadcn component tree, in whichever brightness is live.
         builder: (context, child) => Theme(
           data: MarkBaseTheme.material(ShadTheme.of(context).brightness),
           child: Material(type: MaterialType.transparency, child: child!),

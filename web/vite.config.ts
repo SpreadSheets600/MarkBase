@@ -6,8 +6,7 @@ import path from "node:path";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
-  publicDir: false,
-  build: { outDir: "../api/public", emptyOutDir: false, assetsDir: "assets" },
+  build: { outDir: "../api/public", emptyOutDir: true, assetsDir: "assets" },
   server: {
     proxy: {
       "/v1": {

@@ -86,7 +86,9 @@ export function StoreProvider({
   const loadNotes = useCallback(async () => {
     try {
       setNotes(await api.notes());
-    } catch {}
+    } catch {
+      toast.error("Couldn't load notes");
+    }
   }, []);
 
   useEffect(() => {

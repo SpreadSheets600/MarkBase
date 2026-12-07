@@ -17,7 +17,6 @@ String _ago(int t) {
 
 String _dur(int s) => s >= 60 ? '${s ~/ 60}m ${s % 60}s' : '${s}s';
 
-/// Pages you actually read (captured by the browser extension), from every device and searchable.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -109,7 +108,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
-/// The reader: status of the page plus the text that was extracted from it.
 class HistoryDetail extends StatefulWidget {
   const HistoryDetail({super.key, required this.entry});
   final PageEntry entry;

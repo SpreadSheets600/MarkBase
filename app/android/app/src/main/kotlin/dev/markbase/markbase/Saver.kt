@@ -7,11 +7,6 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/**
- * Saves the first link found in [text] to the Inbox using the endpoint and token the Flutter app
- * stored. The request runs while the calling invisible activity is still on screen: a finished
- * activity leaves the process without foreground priority and Android can block its network.
- */
 object Saver {
     fun run(activity: Activity, text: String) {
         val url = Regex("https?://\\S+").find(text)?.value

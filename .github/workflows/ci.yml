@@ -104,9 +104,9 @@ jobs:
             dist/*.xpi
           retention-days: 14
 
-  # ── 4. Cross-Platform App (Flutter) ────────────────────────────────────
+  # ── 4. Android App (Flutter) ────────────────────────────────────
   app:
-    name: App (Flutter Web & Mobile)
+    name: App (Flutter Android)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -139,14 +139,3 @@ jobs:
       - name: Build Android debug APK
         working-directory: app
         run: flutter build apk --debug
-
-      - name: Build Flutter Web
-        working-directory: app
-        run: flutter build web --release --base-href=/app/
-
-      - name: Upload web app artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: markbase-app-web
-          path: app/build/web/
-          retention-days: 14
