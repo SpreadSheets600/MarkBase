@@ -7,6 +7,7 @@ import {
   History,
   Inbox,
   LogOut,
+  Pencil,
   Plus,
   Search,
   Settings,
@@ -26,6 +27,13 @@ import { Logo } from "@/components/Logo";
 import { Palette } from "@/components/Palette";
 import { SelectionBar } from "@/components/SelectionBar";
 import { AddDialog } from "@/components/AddDialog";
+import { useFolderActions } from "@/components/FolderActions";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import { Bookmarks } from "./Bookmarks";
 import { Collections } from "./Collections";
 import { Notes } from "./Notes";
@@ -39,17 +47,38 @@ const idOf = (r: Route) => (r.k === "folder" ? `folder:${r.name}` : r.k);
 function DropLink({ href: to, className, ...p }: ComponentProps<"a">) {
   const { move, trash } = useStore();
   const target = parse(to ?? "");
+  const folder = target.k === "folder" ? target.name : "";
+  const actions = useFolderActions(folder);
   const drop = useDropTarget((ids) =>
-    target.k === "folder" ? move(ids, target.name) : trash(ids),
+    folder ? move(ids, folder) : trash(ids),
   );
-  const droppable = target.k === "folder" || target.k === "trash";
-  return (
+  const droppable = folder || target.k === "trash";
+  const link = (
     <a
       href={to}
       {...p}
       {...(droppable ? drop.props : {})}
       className={cn(className, drop.over && "bg-primary/15 ring-1 ring-primary")}
     />
+  );
+  if (!folder || !actions.editable) return link;
+  return (
+    <>
+      <ContextMenu modal={false}>
+        <ContextMenuTrigger asChild>{link}</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem onSelect={actions.rename}>
+            <Pencil />
+            Rename
+          </ContextMenuItem>
+          <ContextMenuItem variant="destructive" onSelect={actions.remove}>
+            <Trash2 />
+            Delete
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+      {actions.dialogs}
+    </>
   );
 }
 
