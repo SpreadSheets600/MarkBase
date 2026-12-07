@@ -62,16 +62,16 @@ Status: yes, no, n/a. Update in the same PR as the feature.
 
 | Feature | API | Web | Popup | Flutter |
 | --- | --- | --- | --- | --- |
-| Bookmark CRUD and edit | yes | yes | yes | yes |
+| Bookmark CRUD and edit | yes | yes | save, move, trash (no edit) | yes |
 | Notes | yes | yes | quick note | yes |
-| History list | yes | yes | yes | yes |
+| History list | yes | yes | no | yes |
 | Trash and restore | yes | yes | trash only | yes |
 | Multi-select and bulk actions | n/a | yes | n/a | yes |
 | Grid/list toggle | n/a | yes | n/a | yes |
 | Command palette / search | yes | yes | partial | no |
 | Move between collections | yes | yes (drag) | yes (Move to…) | yes (Move to…) |
 | Rename and delete collections | yes | yes | n/a | yes |
-| Configurable inbox folder | yes | yes | yes | yes (server setting) |
+| Configurable inbox folder | yes | yes | yes | yes |
 | Cross-device history search | yes | yes | no | partial |
 | Snippets, images, files | yes | yes | partial | no |
 | Offline cache and queue | n/a | n/a | n/a | partial (cached library, no edit queue) |

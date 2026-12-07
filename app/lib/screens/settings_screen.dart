@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api.dart';
 import '../library.dart';
 import '../theme_controller.dart';
+import '../widgets.dart';
 import 'trash_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -19,6 +20,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _api = MarkBaseApi();
   ({String name, String email}) me = (name: '', email: '');
   bool signedIn = false;
+  final _inbox = TextEditingController(text: library.inbox);
 
   @override
   void initState() {
@@ -30,13 +32,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     MarkBaseApi.authChanged.removeListener(_load);
+    _inbox.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
     final p = await _api.profile();
     final ok = await _api.isConfigured();
-    if (mounted) setState(() { me = p; signedIn = ok; });
+    if (!mounted) return;
+    setState(() { me = p; signedIn = ok; });
+    _inbox.text = library.inbox;
+  }
+
+  Future<void> _saveInbox() async {
+    final folder = _inbox.text.trim();
+    if (folder.isEmpty || folder == library.inbox) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await library.setInbox(folder);
+      messenger.showSnackBar(const SnackBar(content: Text('Inbox folder saved')));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
@@ -131,6 +148,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
           ])),
           section('Library'),
+          if (signedIn) ...[
+            card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Inbox folder', style: GoogleFonts.geist(fontSize: 14, fontWeight: FontWeight.w500, color: scheme.foreground)),
+              const SizedBox(height: 4),
+              Text('Shares from this phone and quick saves from every browser land here.',
+                  style: GoogleFonts.geist(fontSize: 12.5, height: 1.55, color: scheme.mutedForeground)),
+              const SizedBox(height: 12),
+              MbField(
+                controller: _inbox,
+                hint: 'Other bookmarks / Inbox',
+                icon: Icons.inbox_outlined,
+                onSubmitted: (_) => _saveInbox(),
+                trailing: ShadButton.ghost(size: ShadButtonSize.sm, onPressed: _saveInbox, child: const Text('Save')),
+              ),
+            ])),
+            const SizedBox(height: 10),
+          ],
           card(Row(children: [
             Expanded(child: Text('Deleted bookmarks stay in the trash until you remove them for good.',
                 style: GoogleFonts.geist(fontSize: 12.5, height: 1.55, color: scheme.mutedForeground))),
