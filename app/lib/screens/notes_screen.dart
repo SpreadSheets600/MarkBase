@@ -115,7 +115,7 @@ class _NoteEditorState extends State<NoteEditor> {
   Future<void> _save() async {
     widget.note.title = _title.text;
     widget.note.body = _body.text;
-    try { await _api.saveNote(widget.note); } catch (_) {/* retried on next edit */}
+    try { await _api.saveNote(widget.note); } catch (_) {}
   }
 
   @override

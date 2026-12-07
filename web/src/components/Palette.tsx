@@ -1,29 +1,39 @@
 import { useEffect, useState } from "react";
-import { Command } from "cmdk";
 import {
   FileText,
-  FolderClosed,
+  FolderOpen,
   Globe,
+  History,
   Plus,
-  Search,
   Settings,
+  Sun,
   Trash2,
 } from "lucide-react";
-import {
-  api,
-  folderShort,
-  type Bookmark,
-  type Note,
-  type Page,
-} from "@/lib/api";
+import { api, type Bookmark, type Note, type Page } from "@/lib/api";
 import { hostOf, faviconOf } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import type { Route } from "@/lib/route";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandShortcut,
+} from "@/components/ui/command";
 
-const head =
-  "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:text-subtle";
-const item =
-  "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted data-[selected=true]:bg-fg/[0.07] data-[selected=true]:text-fg";
+type Remote = { bookmarks: Bookmark[]; notes: Note[]; pages: Page[] };
+const NONE: Remote = { bookmarks: [], notes: [], pages: [] };
+
+function Two({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <span className="min-w-0">
+      <span className="block truncate">{title}</span>
+      {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+    </span>
+  );
+}
 
 export function Palette({
   open,
@@ -38,189 +48,109 @@ export function Palette({
 }) {
   const { bookmarks, folders } = useStore();
   const [q, setQ] = useState("");
-  const [remote, setRemote] = useState<{
-    bookmarks: Bookmark[];
-    notes: Note[];
-    pages: Page[];
-  }>({ bookmarks: [], notes: [], pages: [] });
+  const [remote, setRemote] = useState<Remote>(NONE);
+  const needle = q.trim().toLowerCase();
+
+  useEffect(() => {
+    if (needle.length < 2) return setRemote(NONE);
+    const t = setTimeout(() => api.search(q.trim()).then(setRemote), 220);
+    return () => clearTimeout(t);
+  }, [q]);
+
   const done = (fn: () => void) => {
     onOpenChange(false);
     setQ("");
     fn();
   };
-
-  useEffect(() => {
-    if (q.trim().length < 2) {
-      setRemote({ bookmarks: [], notes: [], pages: [] });
-      return;
-    }
-    const t = setTimeout(
-      () =>
-        api
-          .search(q.trim())
-          .then(setRemote)
-          .catch(() => {}),
-      220,
-    );
-    return () => clearTimeout(t);
-  }, [q]);
-
-  const needle = q.trim().toLowerCase();
+  const openUrl = (url: string) => done(() => window.open(url, "_blank", "noopener"));
   const local = (bookmarks ?? [])
-    .filter(
-      (b) =>
-        !needle ||
-        `${b.title} ${b.url} ${b.folder_path}`.toLowerCase().includes(needle),
-    )
+    .filter((b) => !needle || `${b.title} ${b.url} ${b.folder_path}`.toLowerCase().includes(needle))
     .slice(0, needle ? 8 : 5);
   const localIds = new Set(local.map((b) => b.id));
-  const inContent = remote.bookmarks
-    .filter((b) => !localIds.has(b.id))
-    .slice(0, 8);
-  const open_ = (url: string) =>
-    done(() => window.open(url, "_blank", "noopener"));
+  const inContent = remote.bookmarks.filter((b) => !localIds.has(b.id)).slice(0, 8);
+  const matchingFolders = needle ? folders.filter((f) => f.name.toLowerCase().includes(needle)) : [];
 
   return (
-    <Command.Dialog
+    <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
       shouldFilter={false}
-      label="Search"
-      loop
-      overlayClassName="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-      contentClassName="fixed left-1/2 top-[14%] z-50 w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-2xl shadow-black/60"
+      title="Search"
+      description="Search bookmarks, notes and history"
+      className="sm:max-w-2xl"
     >
-      <div className="flex items-center gap-3 border-b border-line px-4">
-        <Search className="size-4 text-subtle" />
-        <Command.Input
-          value={q}
-          onValueChange={setQ}
-          placeholder="Search everything. Try in:history device:phone after:2026-01-01"
-          className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-subtle"
-        />
-      </div>
-      <Command.List className="max-h-[420px] overflow-y-auto p-2">
-        <Command.Empty className="py-10 text-center text-sm text-subtle">
-          Nothing found.
-        </Command.Empty>
+      <CommandInput
+        value={q}
+        onValueChange={setQ}
+        placeholder="Search everything. Try in:history device:phone after:2026-01-01"
+      />
+      <CommandList className="max-h-[420px]">
+        <CommandEmpty>Nothing found.</CommandEmpty>
         {!needle && (
-          <Command.Group heading="Go to" className={head}>
-            <Command.Item className={item} onSelect={() => done(onAdd)}>
-              <Plus className="size-4" />
+          <CommandGroup heading="Go to">
+            <CommandItem onSelect={() => done(onAdd)}>
+              <Plus />
               New bookmark
-            </Command.Item>
-            <Command.Item
-              className={item}
-              onSelect={() => done(() => go({ k: "collections" }))}
-            >
-              <FolderClosed className="size-4" />
-              Collections
-            </Command.Item>
-            <Command.Item
-              className={item}
-              onSelect={() => done(() => go({ k: "notes" }))}
-            >
-              <FileText className="size-4" />
-              Notes
-            </Command.Item>
-            <Command.Item
-              className={item}
-              onSelect={() => done(() => go({ k: "trash" }))}
-            >
-              <Trash2 className="size-4" />
-              Trash
-            </Command.Item>
-            <Command.Item
-              className={item}
-              onSelect={() => done(() => go({ k: "settings" }))}
-            >
-              <Settings className="size-4" />
-              Settings
-            </Command.Item>
-          </Command.Group>
-        )}
-        {needle &&
-          folders.filter((f) => f.name.toLowerCase().includes(needle)).length >
-            0 && (
-            <Command.Group heading="Collections" className={head}>
-              {folders
-                .filter((f) => f.name.toLowerCase().includes(needle))
-                .map((f) => (
-                  <Command.Item
-                    key={f.name}
-                    value={"f" + f.name}
-                    className={item}
-                    onSelect={() =>
-                      done(() => go({ k: "folder", name: f.name }))
-                    }
-                  >
-                    <FolderClosed className="size-4" />
-                    {f.short}
-                    <span className="ml-auto font-mono text-xs text-subtle">
-                      {f.count}
-                    </span>
-                  </Command.Item>
-                ))}
-            </Command.Group>
-          )}
-        {local.length > 0 && (
-          <Command.Group
-            heading={needle ? "Bookmarks" : "Recent"}
-            className={head}
-          >
-            {local.map((b) => (
-              <Command.Item
-                key={b.id}
-                value={b.id}
-                className={item}
-                onSelect={() => open_(b.url)}
-              >
-                <img
-                  src={faviconOf(b.url)}
-                  alt=""
-                  className="size-4 rounded-sm"
-                />
-                <span className="truncate">{b.title || b.url}</span>
-                <span className="ml-auto hidden shrink-0 font-mono text-xs text-subtle sm:block">
-                  {hostOf(b.url)}
-                </span>
-              </Command.Item>
+              <CommandShortcut>N</CommandShortcut>
+            </CommandItem>
+            {(
+              [
+                ["today", "Today", Sun],
+                ["collections", "Collections", FolderOpen],
+                ["notes", "Notes", FileText],
+                ["history", "History", History],
+                ["trash", "Trash", Trash2],
+                ["settings", "Settings", Settings],
+              ] as const
+            ).map(([k, label, I]) => (
+              <CommandItem key={k} onSelect={() => done(() => go({ k }))}>
+                <I />
+                {label}
+              </CommandItem>
             ))}
-          </Command.Group>
+          </CommandGroup>
+        )}
+        {matchingFolders.length > 0 && (
+          <CommandGroup heading="Collections">
+            {matchingFolders.map((f) => (
+              <CommandItem
+                key={f.name}
+                value={"f" + f.name}
+                onSelect={() => done(() => go({ k: "folder", name: f.name }))}
+              >
+                <FolderOpen />
+                <Two title={f.short} sub={f.name} />
+                <CommandShortcut>{f.count}</CommandShortcut>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {local.length > 0 && (
+          <CommandGroup heading={needle ? "Bookmarks" : "Recent"}>
+            {local.map((b) => (
+              <CommandItem key={b.id} value={b.id} onSelect={() => openUrl(b.url)}>
+                <img src={faviconOf(b.url)} alt="" className="size-4 shrink-0 rounded-sm" />
+                <Two title={b.title || b.url} sub={hostOf(b.url)} />
+              </CommandItem>
+            ))}
+          </CommandGroup>
         )}
         {inContent.length > 0 && (
-          <Command.Group heading="Found in page content" className={head}>
+          <CommandGroup heading="Found in page content">
             {inContent.map((b) => (
-              <Command.Item
-                key={b.id}
-                value={"c" + b.id}
-                className={item}
-                onSelect={() => open_(b.url)}
-              >
-                <img
-                  src={faviconOf(b.url)}
-                  alt=""
-                  className="size-4 shrink-0 rounded-sm"
-                />
-                <span className="min-w-0">
-                  <span className="block truncate text-fg">
-                    {b.title || b.url}
-                  </span>
-                  <span className="block truncate text-xs text-subtle">
-                    {b.snippet}
-                  </span>
-                </span>
-              </Command.Item>
+              <CommandItem key={b.id} value={"c" + b.id} onSelect={() => openUrl(b.url)}>
+                <img src={faviconOf(b.url)} alt="" className="size-4 shrink-0 rounded-sm" />
+                <Two title={b.title || b.url} sub={b.snippet} />
+              </CommandItem>
             ))}
-          </Command.Group>
+          </CommandGroup>
         )}
         {remote.notes.length > 0 && (
-          <Command.Group heading="Notes" className={head}>
+          <CommandGroup heading="Notes">
             {remote.notes.map((n) => (
-              <Command.Item
+              <CommandItem
                 key={n.id}
                 value={"n" + n.id}
-                className={item}
                 onSelect={() =>
                   done(() => {
                     sessionStorage.setItem("mb_note", n.id);
@@ -228,42 +158,23 @@ export function Palette({
                   })
                 }
               >
-                <FileText className="size-4 shrink-0" />
-                <span className="min-w-0">
-                  <span className="block truncate text-fg">
-                    {n.title || "Untitled"}
-                  </span>
-                  <span className="block truncate text-xs text-subtle">
-                    {n.snippet}
-                  </span>
-                </span>
-              </Command.Item>
+                <FileText />
+                <Two title={n.title || "Untitled"} sub={n.snippet} />
+              </CommandItem>
             ))}
-          </Command.Group>
+          </CommandGroup>
         )}
         {remote.pages.length > 0 && (
-          <Command.Group heading="Visited pages" className={head}>
+          <CommandGroup heading="Visited pages">
             {remote.pages.map((p) => (
-              <Command.Item
-                key={p.url}
-                value={"p" + p.url}
-                className={item}
-                onSelect={() => open_(p.url)}
-              >
-                <Globe className="size-4 shrink-0" />
-                <span className="min-w-0">
-                  <span className="block truncate text-fg">
-                    {p.title || p.url}
-                  </span>
-                  <span className="block truncate text-xs text-subtle">
-                    {p.snippet || folderShort(hostOf(p.url))}
-                  </span>
-                </span>
-              </Command.Item>
+              <CommandItem key={p.url} value={"p" + p.url} onSelect={() => openUrl(p.url)}>
+                <Globe />
+                <Two title={p.title || p.url} sub={p.snippet || hostOf(p.url)} />
+              </CommandItem>
             ))}
-          </Command.Group>
+          </CommandGroup>
         )}
-      </Command.List>
-    </Command.Dialog>
+      </CommandList>
+    </CommandDialog>
   );
 }

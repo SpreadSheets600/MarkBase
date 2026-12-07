@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
+import { Button } from "@/components/ui/button";
 import {
   completeGoogleLogin,
   getSession,
@@ -125,15 +127,12 @@ export function App({ redirectToken }: { redirectToken?: string }) {
       <main className="grid h-full place-items-center px-6 text-center">
         <div>
           <p className="text-lg font-medium">You're signed in</p>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted-foreground">
             Returning to the MarkBase app…
           </p>
-          <a
-            href={handoff}
-            className="mt-6 inline-flex h-10 items-center rounded-lg bg-accent px-5 text-sm font-medium text-on-accent"
-          >
-            Open MarkBase
-          </a>
+          <Button asChild className="mt-6">
+            <a href={handoff}>Open MarkBase</a>
+          </Button>
         </div>
       </main>
     );
@@ -153,17 +152,7 @@ export function App({ redirectToken }: { redirectToken?: string }) {
       ) : (
         <Login busy={busy} error={error} />
       )}
-      <Toaster
-        theme="dark"
-        position="bottom-right"
-        toastOptions={{
-          style: {
-            background: "#151519",
-            border: "1px solid #2b2b34",
-            color: "#fafafa",
-          },
-        }}
-      />
+      <Toaster position="bottom-right" />
     </Suspense>
   );
 }

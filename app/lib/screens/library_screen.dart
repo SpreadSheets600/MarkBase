@@ -7,8 +7,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../api.dart';
 import '../library.dart';
-import '../theme.dart';
-import '../tokens.dart';
 import '../widgets.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -55,7 +53,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       try {
         final r = await library.search(q);
         if (mounted && _q.text.trim() == q) setState(() => _remote = r);
-      } catch (_) {/* local results still show */}
+      } catch (_) {}
     });
   }
 
@@ -255,11 +253,11 @@ class _Pill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: MarkBaseMotion.fast,
+        duration: const Duration(milliseconds: 120),
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: on ? MarkBaseTheme.of(context).elevated : Colors.transparent,
+          color: on ? scheme.muted : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: on ? scheme.input : scheme.border),
         ),

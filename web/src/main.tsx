@@ -9,7 +9,7 @@ const ret = consumeOAuthReturn();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {ret.popup ? (
-      <div className="grid h-full place-items-center text-sm text-muted">
+      <div className="grid h-full place-items-center text-sm text-muted-foreground">
         Signed in. You can close this window.
       </div>
     ) : (

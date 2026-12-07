@@ -20,7 +20,7 @@ class Thumb extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = MarkBaseTheme.of(context);
     final fallback = Container(
-      color: c.elevated,
+      color: c.muted,
       alignment: Alignment.center,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ClipRRect(
@@ -37,7 +37,7 @@ class Thumb extends StatelessWidget {
       child: b.image.isEmpty
           ? fallback
           : Image.network(b.image, fit: BoxFit.cover, width: double.infinity, height: double.infinity,
-              loadingBuilder: (_, child, p) => p == null ? child : ColoredBox(color: c.elevated),
+              loadingBuilder: (_, child, p) => p == null ? child : ColoredBox(color: c.muted),
               errorBuilder: (_, _, _) => fallback),
     );
   }
@@ -181,7 +181,7 @@ class SelectionBar extends StatelessWidget {
     final c = MarkBaseTheme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(40), border: Border.all(color: c.lineStrong)),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(40), border: Border.all(color: c.input)),
       child: Row(children: [
         IconButton(tooltip: 'Cancel', icon: const Icon(Icons.close_rounded), onPressed: library.clearSelection),
         Expanded(child: Text('${library.selected.length} selected', style: GoogleFonts.geist(fontSize: 14, color: scheme.foreground))),
@@ -253,11 +253,11 @@ class _FolderPainter extends CustomPainter {
       ..lineTo(20, 112)
       ..arcToPoint(const Offset(10, 102), radius: const Radius.circular(10))
       ..close();
-    canvas.drawPath(back, Paint()..color = c.elevated);
-    canvas.drawPath(back, Paint()..style = PaintingStyle.stroke..color = c.lineStrong);
+    canvas.drawPath(back, Paint()..color = c.muted);
+    canvas.drawPath(back, Paint()..style = PaintingStyle.stroke..color = c.input);
     final front = RRect.fromRectAndRadius(const Rect.fromLTWH(10, 34, 140, 76), const Radius.circular(10));
-    canvas.drawRRect(front, Paint()..color = c.surface);
-    canvas.drawRRect(front, Paint()..style = PaintingStyle.stroke..color = c.lineStrong);
+    canvas.drawRRect(front, Paint()..color = c.card);
+    canvas.drawRRect(front, Paint()..style = PaintingStyle.stroke..color = c.input);
   }
 
   @override
@@ -374,9 +374,10 @@ class _AddSheetState extends State<_AddSheet> {
   }
 
   Future<void> _save() async {
-    final u = _url.text.trim();
-    if (!RegExp(r'^https?://\S+\.\S+').hasMatch(u)) {
-      setState(() => _err = 'Enter a valid link starting with http(s)://');
+    final raw = _url.text.trim();
+    final u = RegExp(r'^[a-z][a-z0-9+.-]*://', caseSensitive: false).hasMatch(raw) ? raw : 'https://$raw';
+    if (!RegExp(r'^https?://[^\s/]+\.\S+').hasMatch(u)) {
+      setState(() => _err = 'Enter a valid link, like example.com');
       return;
     }
     final folder = _creating && _custom.text.trim().isNotEmpty ? _custom.text.trim() : _folder;

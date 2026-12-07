@@ -345,7 +345,7 @@ async function doSync(reason) {
     try {
       for (const c of body.changes || []) {
         if (c.updated_at === body.cursor) continue;
-        const k = keyOf(c.folder_path || "", c.url);
+        const k = keyOf(c.folder_path || "", URL.canParse(c.url) ? new URL(c.url).href : c.url);
         const mine = local.get(k);
         if (c.deleted) {
           if (!mine) continue;

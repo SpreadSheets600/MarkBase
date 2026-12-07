@@ -18,11 +18,11 @@ type Store = {
   notes: Note[];
   error: string;
   reload: () => Promise<void>;
-  add: (url: string, title: string, folder: string) => Promise<void>;
+  add: (url: string, title: string, folder: string) => Promise<boolean>;
   edit: (
     id: string,
     patch: { title: string; url: string; folder_path: string },
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   trash: (ids: string[]) => Promise<void>;
   move: (ids: string[], folder: string) => Promise<void>;
   renameFolder: (from: string, to: string) => Promise<void>;
@@ -117,19 +117,26 @@ export function StoreProvider({
     reload,
     loadNotes,
     add: async (url, title, folder) => {
-      await api.add(url, title, folder);
+      try {
+        await api.add(url, title, folder);
+      } catch {
+        toast.error("Couldn't save the bookmark");
+        return false;
+      }
       await reload();
       toast.success("Bookmark added");
+      return true;
     },
     edit: async (id, patch) => {
       try {
         await api.update(id, patch);
       } catch {
         toast.error("Couldn't save changes");
-        throw new Error("update failed");
+        return false;
       }
       await reload();
       toast.success("Bookmark updated");
+      return true;
     },
     byId: (id) => bookmarks?.find((b) => b.id === id),
 
