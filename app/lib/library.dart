@@ -134,6 +134,11 @@ class LibraryStore extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> setInbox(String folder) async {
+    inbox = await _api.setInbox(folder);
+    notifyListeners();
+  }
+
   Future<void> renameFolder(String from, String to) async {
     await _api.renameFolder(from, to);
     await refresh();
