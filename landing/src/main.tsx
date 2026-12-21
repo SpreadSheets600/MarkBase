@@ -1,3 +1,4 @@
+import screenImage from "./screen.webp";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import { Library as Logo, ArrowUpRight } from "lucide-react";
@@ -72,6 +73,24 @@ function Site() {
               ) : null,
             )}
           </div>
+        </section>
+        <section className="capture">
+          <h2>Inside the dashboard</h2>
+          <figure>
+            <div>
+              <a target="_blank" rel="noopener" href={screenImage}>
+                <img
+                  loading="lazy"
+                  src={screenImage}
+                  alt="MarkBase showing nine sample bookmarks in list view alongside folders"
+                />
+              </a>
+            </div>
+            <figcaption>
+              The web dashboard in list view with sample bookmarks. Open the
+              image for full size.
+            </figcaption>
+          </figure>
         </section>
         <section className="split">
           <h2>
