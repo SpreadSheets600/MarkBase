@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+
+@theme {
+  --font-sans: "Geist Variable", "Segoe UI", system-ui, sans-serif;
+  --color-paper: #f4f1ea;
+  --color-card: #fffdf8;
+  --color-ink: #1f2125;
+  --color-dim: #5d6068;
+  --color-line: #dcd7cb;
+  --color-amber: #d9901a;
+  --color-graphite: #25282d;
+}
+
+html { scroll-behavior: smooth; background: var(--color-paper); }
+body { margin: 0; color: var(--color-ink); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--color-amber); outline-offset: 3px; }
+kbd { background: #fff; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; font-size: .8em; }
+code { background: #ebe6d9; padding: 1px 6px; border-radius: 4px; font-size: .85em; }
