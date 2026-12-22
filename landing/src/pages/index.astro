@@ -1,0 +1,319 @@
+---
+import {
+  Bookmark,
+  AppWindow,
+  Clock,
+  Cloud,
+  FileText,
+  Folder,
+  FolderOpen,
+  Globe,
+  Image,
+  Inbox,
+  Landmark,
+  LayoutDashboard,
+  Link,
+  LockKeyhole,
+  Monitor,
+  Search,
+  Server,
+  Smartphone,
+  StickyNote,
+  Type,
+} from "@lucide/astro";
+import Base from "../components/Base.astro";
+import GitHub from "../components/GitHub.astro";
+
+const repo = "https://github.com/SpreadSheets600/MarkBase";
+const releases = `${repo}/releases`;
+const setup = `${repo}#local-development--setup`;
+const dashboard = "https://markbase-api.spreadsheets600.workers.dev/";
+
+const saved = [
+  ["Letterforms for small screens", "typenotes.example", "Design", "laptop", "#f3a55b", "Open up the counters and loosen the kerning below fourteen pixels."],
+  ["A calm week in the Dolomites", "ridgewalks.example", "Travel", "phone", "#8fc3a4", "Start at the hut above the tree line and keep the lake on your left."],
+  ["SQLite at the edge", "smallservers.example", "Reading", "laptop", "#8fb4e8", "Each write goes to one place, so readers never disagree for long."],
+  ["Colour that survives sunlight", "typenotes.example", "Design", "phone", "#e98f7d", "Test the palette outdoors before you trust it on a train platform."],
+  ["Night trains worth booking", "slowmaps.example", "Travel", "laptop", "#c4a7e7", "Book the lower bunk, bring earplugs, and wake up by the sea."],
+  ["How paper gets its grain", "millhouse.example", "Reading", "phone", "#e5d3a8", "Fibres line up with the flow of the water, which sets the fold."],
+];
+const devices = { laptop: Monitor, phone: Smartphone };
+---
+
+<Base
+  title="MarkBase: your bookmarks and reading history, on your own server"
+  description="MarkBase keeps bookmarks, notes and reading history in sync between your browsers and your phone, on a Cloudflare account you own."
+  icon="/icon.svg"
+  themeColor="#160e0a"
+>
+  <header class="nav" slot="header">
+    <div class="wrap">
+      <a class="brand" href="#top"><Bookmark fill="currentColor" />MarkBase</a>
+      <nav aria-label="Sections">
+        <a href="#sync">Sync</a>
+        <a href="#features">Features</a>
+        <a href="#host">Self-hosting</a>
+      </nav>
+      <a class="gh" href={repo} aria-label="GitHub"><GitHub /><span>GitHub</span></a>
+      <a class="btn" href={setup}>Set it up</a>
+    </div>
+  </header>
+
+  <Fragment slot="hero">
+    <div class="wrap">
+      <h1>Save it once.<br /><em>Find it anywhere.</em></h1>
+      <p class="sub">
+        MarkBase keeps your bookmarks, notes and reading history in sync between your browsers and your phone, on a
+        server you own.
+      </p>
+      <div class="cta">
+        <a class="btn" href={setup}><Server />Set up your own</a>
+        <a class="btn alt" href={repo}><GitHub />View source</a>
+      </div>
+    </div>
+    <div class="window">
+      <div class="dash">
+        <div class="side">
+          <strong><Bookmark fill="currentColor" />MarkBase</strong>
+          <button data-folder="" aria-pressed="true"><Inbox />All bookmarks<span>6</span></button>
+          <p>Folders</p>
+          <button data-folder="Design" aria-pressed="false"><Folder />Design<span>2</span></button>
+          <button data-folder="Travel" aria-pressed="false"><Folder />Travel<span>2</span></button>
+          <button data-folder="Reading" aria-pressed="false"><Folder />Reading<span>2</span></button>
+        </div>
+        <div class="lib">
+          <label class="find"><Search /><span class="sr">Search the sample library</span><input id="find" type="search" placeholder="Search titles and the text inside pages" autocomplete="off" /></label>
+          <div class="tries">
+            Try <button data-try="kerning">kerning</button><button data-try="device:phone">device:phone</button><button data-try="tag:travel sea">tag:travel sea</button>
+          </div>
+          <ul class="rows" id="rows" aria-live="polite">
+            {
+              saved.map(([title, host, folder, device, colour, text]) => {
+                const Device = devices[device as keyof typeof devices];
+                return (
+                  <li data-host={host} data-folder={folder} data-device={device} data-text={text}>
+                    <span class="fav" style={`--c:${colour}`} aria-hidden="true">{title.replace(/^A /, "")[0].toUpperCase()}</span>
+                    <div><b>{title}</b><small>{host}</small></div>
+                    <span class="chip">{folder}</span>
+                    <Device aria-label={`Saved on ${device}`} />
+                  </li>
+                );
+              })
+            }
+          </ul>
+          <p class="none" id="none" hidden>Nothing in the sample library matches.</p>
+        </div>
+      </div>
+    </div>
+    <p class="caption">A working sample. Search it, or pick a folder.</p>
+  </Fragment>
+
+  <div class="wrap">
+    <dl class="facts">
+      <div><dt>4 places</dt><dd>Chrome, Firefox, Android and the web dashboard</dd></div>
+      <div><dt>&lt; 500 ms</dt><dd>before a bookmark change is sent</dd></div>
+      <div><dt>10 s</dt><dd>of reading before a page joins your history</dd></div>
+      <div><dt>10 MB</dt><dd>for each image or PDF you save</dd></div>
+    </dl>
+
+    <section class="sec" id="sync">
+      <div class="head">
+        <h2>Change a bookmark in one place. It changes in all of them.</h2>
+        <p>Add, rename, move or delete, and the folder order follows too. Save something below to watch it travel.</p>
+      </div>
+      <div class="panel dots sync">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {
+            Object.entries({
+              chrome: "M31 27C42 27 40 50 50 50",
+              phone: "M31 73C42 73 40 50 50 50",
+              dash: "M69 27C58 27 60 50 50 50",
+              fox: "M69 73C58 73 60 50 50 50",
+            }).map(([name, d]) => (
+              <>
+                <path d={d} />
+                <path id={`pulse-${name}`} class="pulse" pathLength="1" d={d} />
+              </>
+            ))
+          }
+        </svg>
+        <div class="side-stack">
+          <div class="ui node" data-node="chrome">
+            <header><AppWindow />Chrome, Brave or Edge</header><small>Browser extension</small>
+            <p class="last">Letterforms for small screens</p><button>Save here</button>
+          </div>
+          <div class="ui node" data-node="phone">
+            <header><Smartphone />Android</header><small>App and share sheet</small>
+            <p class="last">Letterforms for small screens</p><button>Save here</button>
+          </div>
+        </div>
+        <div class="ui hub"><Cloud /><h3>Your Worker</h3><p>One small server and one database, on your Cloudflare account.</p></div>
+        <div class="side-stack">
+          <div class="ui node" data-node="dash">
+            <header><LayoutDashboard />Dashboard</header><small>Any browser</small>
+            <p class="last">Letterforms for small screens</p><button>Save here</button>
+          </div>
+          <div class="ui node" data-node="fox">
+            <header><Globe />Firefox</header><small>Browser extension</small>
+            <p class="last">Letterforms for small screens</p><button>Save here</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="dwell">
+        <div class="page">
+          <div class="ui">
+            <h3>How paper gets its grain</h3>
+            <div class="lines" id="lines" style="--read:20%" aria-hidden="true"><i></i><i></i><i style="width:92%"></i><i style="width:64%"></i></div>
+            <label for="secs">Time on this page <output id="secs-out" for="secs">4 s</output></label>
+            <input type="range" id="secs" min="0" max="20" value="4" />
+            <p class="state" id="state" aria-live="polite">Not saved yet</p>
+          </div>
+        </div>
+        <div>
+          <h2>Pages you actually read save themselves.</h2>
+          <p class="lede">
+            Stay on a page for ten seconds and the extension keeps its text, so you can search for it later. Set the wait
+            to 30 or 60 seconds if you like.
+          </p>
+          <ul class="skips">
+            <li><Landmark /><div>Banks and payment sites <span>are skipped.</span></div></li>
+            <li><LockKeyhole /><div>Sign-in pages <span>are skipped.</span></div></li>
+            <li><Server /><div>Local and private addresses <span>are skipped.</span></div></li>
+            <li><Clock /><div>Pause history, exclude a site <span>or set how long pages are kept.</span></div></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="features">
+      <div class="head">
+        <h2>Get things in quickly. Get them back quicker.</h2>
+      </div>
+      <div class="bento">
+        <article class="cell w3">
+          <div class="stage art" style="--pos:16% 86%;--zoom:240%">
+            <div class="ui pal">
+              <div><Search /><code><b>in:history device:</b>phone <b>after:</b>2026-01-01</code></div>
+              <ul>
+                <li>How paper gets its grain <span>12 Mar</span></li>
+                <li>Colour that survives sunlight <span>2 Mar</span></li>
+                <li>A calm week in the Dolomites <span>18 Jan</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="txt">
+            <h3>Search by where and when</h3>
+            <p>Remember reading it on your phone in March? Narrow by place, device, tag or date, then by any phrase on the page.</p>
+          </div>
+        </article>
+        <article class="cell w3">
+          <div class="stage art" style="--pos:88% 90%;--zoom:240%">
+            <div class="ui phone">
+              <h3>Save to MarkBase</h3><p>Night trains worth booking</p>
+              <dl><div><dt>Folder</dt><dd>Travel</dd></div><div><dt>Tags</dt><dd>trains, summer</dd></div></dl>
+              <i>Save</i>
+            </div>
+          </div>
+          <div class="txt">
+            <h3>Share from any Android app</h3>
+            <p>MarkBase sits in the system share sheet. There’s a quick-settings tile too.</p>
+          </div>
+        </article>
+        <article class="cell">
+          <div class="stage">
+            <ul class="drops"><li><Link />Link</li><li><Type />Text</li><li><Image />Image</li><li><FileText />PDF</li></ul>
+          </div>
+          <div class="txt"><h3>Drop it on the dashboard</h3><p>Paste or drag in a link, some text, an image or a PDF. MarkBase saves it for you.</p></div>
+        </article>
+        <article class="cell">
+          <div class="stage">
+            <ul class="ui tree">
+              <li><FolderOpen />Bookmarks bar</li>
+              <li style="--d:1"><FolderOpen />Travel</li>
+              <li style="--d:2"><Folder />Summer 2027</li>
+              <li><Folder />Mobile bookmarks</li>
+              <li><StickyNote />Notes</li>
+            </ul>
+          </div>
+          <div class="txt"><h3>Your folders, as they are</h3><p>The whole tree syncs, however deep it goes. Notes show up in every app as well.</p></div>
+        </article>
+        <article class="cell">
+          <div class="stage">
+            <ul class="combo">
+              <li>Search<span><kbd>Ctrl</kbd><kbd>K</kbd></span></li>
+              <li>New bookmark<span><kbd>N</kbd></span></li>
+              <li>Move up and down<span><kbd>J</kbd><kbd>K</kbd></span></li>
+              <li>Open<span><kbd>Enter</kbd></span></li>
+              <li>Save this page<span><kbd>Alt</kbd><kbd>Shift</kbd><kbd>S</kbd></span></li>
+            </ul>
+          </div>
+          <div class="txt"><h3>Never reach for the mouse</h3><p>Every common action has a key, in the dashboard and in the browser.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="own">
+        <div>
+          <h2>Build on your own library.</h2>
+          <p class="lede">Everything the apps do goes through one plain web API, so your scripts can do it too.</p>
+        </div>
+        <div>
+          <pre class="ui term" tabindex="0"><i># search every saved page</i>
+curl <b>"$MARKBASE/v1/search?q=kerning"</b> \
+  -H "Authorization: Bearer $TOKEN"</pre>
+          <ul class="ends">
+            <li><code>/v1/bookmarks</code><span>List and add bookmarks</span></li>
+            <li><code>/v1/notes</code><span>Read, write and delete notes</span></li>
+            <li><code>/v1/pages</code><span>Page through your reading history, or forget it</span></li>
+            <li><code>/v1/files</code><span>Upload an image or a PDF</span></li>
+          </ul>
+          <p><a class="link" href={`${repo}#api-reference`}>See the full API reference</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="host">
+      <div class="close">
+        <div>
+          <h2>Your library belongs on your account.</h2>
+          <p>
+            MarkBase runs on Cloudflare Workers with a D1 database. Only the Google accounts you list can sign in.
+          </p>
+          <div class="cta">
+            <a class="btn" href={setup}>Read the setup guide</a>
+            <a class="btn alt" href={releases}>Get the apps</a>
+          </div>
+        </div>
+        <ol class="ui steps">
+          <li><div>Create the database and deploy the server.<div class="cmd"><code tabindex="0">npx wrangler deploy</code><button data-copy="npx wrangler deploy" aria-label="Copy the deploy command">Copy</button></div></div></li>
+          <li><div>Choose who can sign in.<div class="cmd"><code tabindex="0">npx wrangler secret put ALLOWED_EMAILS</code><button data-copy="npx wrangler secret put ALLOWED_EMAILS" aria-label="Copy the allowed emails command">Copy</button></div></div></li>
+          <li><div>Install the extension and the Android app from the releases page, then sign in with Google.</div></li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot" slot="footer">
+    <div class="wrap">
+      <div>
+        <a class="brand" href="#top"><Bookmark fill="currentColor" />MarkBase</a>
+        <p>Self-hosted bookmarks, notes and reading history, by <a href="https://spreadsheets600.xyz">SpreadSheets600</a>.</p>
+      </div>
+      <ul>
+        <li><a href={repo}>Source code</a></li>
+        <li><a href={releases}>Releases</a></li>
+        <li><a href={`${repo}/issues`}>Report a problem</a></li>
+        <li><a href={dashboard}>Dashboard sign-in</a></li>
+      </ul>
+    </div>
+  </footer>
+</Base>
+
+<script>
+  import "../scripts/demo";
+  import "../scripts/copy";
+</script>
