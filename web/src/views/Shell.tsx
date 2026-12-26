@@ -19,7 +19,7 @@ import { parse, useRoute, href, type Route } from "@/lib/route";
 import { useStore } from "@/lib/store";
 import { folderParent, folderShort } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { setPrefs, usePrefs } from "@/lib/prefs";
+import { setPrefs, toggleFolded, usePrefs } from "@/lib/prefs";
 import { SelectionProvider, useDropTarget } from "@/lib/select";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -137,12 +137,6 @@ function ShellInner() {
     count?: number,
   ) => ({ id: idOf(r), label, icon, count, href: href(r) });
   const parents = new Set(folders.map((f) => folderParent(f.name)));
-  const toggle = (name: string) =>
-    setPrefs({
-      folded: prefs.folded.includes(name)
-        ? prefs.folded.filter((n) => n !== name)
-        : [...prefs.folded, name],
-    });
   const tree = folders
     .filter((f) => !prefs.folded.some((n) => f.name.startsWith(n + " / ")))
     .map((f) => ({
@@ -151,7 +145,7 @@ function ShellInner() {
       ...(parents.has(f.name) && {
         icon: undefined,
         color: "transparent",
-        toggle: { open: !prefs.folded.includes(f.name), onToggle: () => toggle(f.name) },
+        toggle: { open: !prefs.folded.includes(f.name), onToggle: () => toggleFolded(f.name) },
       }),
     }));
   const add = () => setAdding(true);

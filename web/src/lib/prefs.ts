@@ -49,6 +49,12 @@ export const setPrefs = (p: Partial<Prefs>) => {
   apply();
   subs.forEach((f) => f());
 };
+export const toggleFolded = (name: string) =>
+  setPrefs({
+    folded: cache.folded.includes(name)
+      ? cache.folded.filter((n) => n !== name)
+      : [...cache.folded, name],
+  });
 export const usePrefs = () =>
   useSyncExternalStore(
     (f) => {
