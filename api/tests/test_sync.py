@@ -143,7 +143,11 @@ def test_rename_and_delete_folder_cover_subfolders():
 
 def test_folder_moves_keep_bookmarks_and_follow_the_inbox():
     db = D1()
-    push(db, 0, [bm("https://a.dev", "A", "Bar / X / X"), bm("https://a.dev", "A", "Bar / X")])
+    push(
+        db,
+        0,
+        [bm("https://a.dev", "A", "Bar / X / X"), bm("https://a.dev", "A", "Bar / X")],
+    )
     asyncio.run(sync.set_settings(db, {"inbox": "Bar / X / X"}))
 
     _, status = asyncio.run(sync.rename_folder(db, "Bar / X", "Bar / X / Y"))
