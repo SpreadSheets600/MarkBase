@@ -215,6 +215,7 @@ export function StoreProvider({
     },
     renameFolder: async (from, to) => {
       await api.renameFolder(from, to);
+      setInboxState((await api.settings()).inbox);
       await reload();
       toast.success(`Renamed to ${to.split(" / ").pop()}`);
     },

@@ -161,6 +161,7 @@ void showMoveSheet(BuildContext context, Future<void> Function(String folder) on
         child: ListView(shrinkWrap: true, children: [
           for (final n in names)
             ListTile(
+              contentPadding: EdgeInsets.only(left: 16.0 + 20 * (n.split(' / ').length - 1), right: 16),
               leading: const Icon(Icons.folder_outlined),
               title: Text(shortFolder(n)),
               selected: n == current,
@@ -439,14 +440,14 @@ class _AddSheetState extends State<_AddSheet> {
             child: ListView(scrollDirection: Axis.horizontal, children: [
               for (final f in folders) Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: chip(shortFolder(f), !_creating && _folder == f, () => setState(() { _folder = f; _creating = false; })),
+                child: chip(f.split(' / ').skip(f.contains(' / ') ? 1 : 0).join(' / '), !_creating && _folder == f, () => setState(() { _folder = f; _creating = false; })),
               ),
               chip('New', _creating, () => setState(() => _creating = true), icon: Icons.add_rounded),
             ]),
           ),
           if (_creating) ...[
             const SizedBox(height: 10),
-            MbField(controller: _custom, hint: 'Collection name', icon: Icons.folder_outlined, autofocus: true),
+            MbField(controller: _custom, hint: 'Name, or Parent / Child', icon: Icons.folder_outlined, autofocus: true),
           ],
           if (_err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_err!, style: GoogleFonts.geist(color: scheme.destructive, fontSize: 13))),
           const SizedBox(height: 22),

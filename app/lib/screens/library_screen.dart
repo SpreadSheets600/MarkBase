@@ -8,6 +8,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../api.dart';
 import '../library.dart';
 import '../widgets.dart';
+import 'collections_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -60,12 +61,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<Bookmark> get _visible {
     final q = _q.text.trim().toLowerCase(), folder = library.folder.value;
     final local = library.bookmarks.where((b) =>
-        (folder.isEmpty || b.folder == folder) &&
+        (folder.isEmpty || (q.isEmpty ? b.folder == folder : isInside(b.folder, folder))) &&
         (q.isEmpty || '${b.title} ${b.url} ${b.folder}'.toLowerCase().contains(q))).toList()
       ..sort((a, b) => b.added.compareTo(a.added));
     if (q.length < 3) return local;
     final have = local.map((b) => b.id).toSet();
-    return [...local, ..._remote.where((b) => !have.contains(b.id) && (folder.isEmpty || b.folder == folder))];
+    return [...local, ..._remote.where((b) => !have.contains(b.id) && (folder.isEmpty || isInside(b.folder, folder)))];
   }
 
   @override
@@ -73,6 +74,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final scheme = ShadTheme.of(context).colorScheme;
     final list = _visible;
     final folder = library.folder.value;
+    final parent = folderParent(folder);
+    final showSubfolders = _q.text.isEmpty && library.phase == 'ok' && library.childFolders(folder).isNotEmpty && folder.isNotEmpty;
 
     return RefreshIndicator.adaptive(
       onRefresh: library.refresh,
@@ -140,21 +143,36 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ]),
                 if (folder.isNotEmpty && folder != library.inbox) ...[
                   const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: InputChip(
-                      label: Text(shortFolder(folder)),
-                      onDeleted: () => library.folder.value = '',
-                      backgroundColor: scheme.accent,
-                      side: BorderSide(color: scheme.primary.withValues(alpha: .5)),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (parent.isNotEmpty)
+                        ActionChip(
+                          avatar: const Icon(Icons.chevron_left_rounded),
+                          label: Text(shortFolder(parent)),
+                          onPressed: () => library.folder.value = parent,
+                        ),
+                      InputChip(
+                        label: Text(shortFolder(folder)),
+                        onDeleted: () => library.folder.value = '',
+                        backgroundColor: scheme.accent,
+                        side: BorderSide(color: scheme.primary.withValues(alpha: .5)),
+                      ),
+                    ],
                   ),
                 ],
                 const SizedBox(height: 14),
               ]),
             ),
           ),
-          ..._body(scheme, list),
+          if (showSubfolders)
+            FolderGrid(
+              parent: folder,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              onOpen: (child) => library.folder.value = child,
+            ),
+          if (!(showSubfolders && list.isEmpty)) ..._body(scheme, list),
           const SliverToBoxAdapter(child: SizedBox(height: 130)),
         ],
       ),

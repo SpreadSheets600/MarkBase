@@ -163,16 +163,32 @@ export const api = {
 
 export const folderShort = (n: string) => n.split(" / ").pop() || "Root";
 
+export const folderParent = (n: string) => n.split(" / ").slice(0, -1).join(" / ");
+
+export const isBrowserRoot = (n: string) =>
+  ["Bookmarks bar", "Other bookmarks", "Bookmarks menu", "Mobile bookmarks"].includes(n);
+
+const byTree = (a: Folder, b: Folder) => {
+  const x = a.name.split(" / ");
+  const y = b.name.split(" / ");
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    const order = x[i].localeCompare(y[i]);
+    if (order) return order;
+  }
+  return x.length - y.length;
+};
+
+/** Every folder and ancestor in tree order; counts include subfolders. */
 export function foldersOf(list: Bookmark[]): Folder[] {
   const m = new Map<string, Folder>();
   for (const b of list) {
-    const k = b.folder_path || "";
-    if (!k) continue;
-    const f = m.get(k) ?? { name: k, short: folderShort(k), count: 0 };
-    f.count++;
-    m.set(k, f);
+    for (let k = b.folder_path || ""; k; k = folderParent(k)) {
+      const f = m.get(k) ?? { name: k, short: folderShort(k), count: 0 };
+      f.count++;
+      m.set(k, f);
+    }
   }
-  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...m.values()].sort(byTree);
 }
 
 type Tree = { links: Bookmark[]; dirs: Map<string, Tree> };

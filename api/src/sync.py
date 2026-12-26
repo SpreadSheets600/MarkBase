@@ -179,15 +179,23 @@ async def rename_folder(db, old, new):
     old, new = clip(old, 512).strip(), clip(new, 512).strip()
     if not old or not new:
         return {"error": "both folder paths are required"}, 400
+    if new.startswith(old + " / "):
+        return {"error": "a folder cannot be moved inside itself"}, 400
     cond, args = in_folder(old)
     found = await rows(
-        db, f"SELECT id, folder_path FROM bookmarks WHERE deleted = 0 AND {cond}", *args
+        db,
+        # shallowest first, so a move up vacates a path before a deeper folder fills it
+        f"SELECT id, folder_path FROM bookmarks WHERE deleted = 0 AND {cond} ORDER BY length(folder_path)",
+        *args,
     )
     by_target = {}
     for r in found:
         by_target.setdefault(new + r["folder_path"][len(old) :], []).append(r["id"])
     for folder, ids in by_target.items():
         await move(db, ids, folder)
+    inbox = (await get_settings(db))["inbox"]
+    if inbox == old or inbox.startswith(old + " / "):
+        await set_settings(db, {"inbox": new + inbox[len(old) :]})
     return {"ok": True, "count": len(found)}, 200
 
 

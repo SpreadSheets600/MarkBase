@@ -6,6 +6,7 @@ import '../library.dart';
 import '../widgets.dart';
 
 void _actions(BuildContext context, String path) {
+  if (path == library.inbox || isBrowserRoot(path)) return;
   showModalBottomSheet<void>(
     context: context,
     builder: (ctx) => SafeArea(
@@ -18,11 +19,26 @@ void _actions(BuildContext context, String path) {
         ListTile(
           leading: const Icon(Icons.delete_outline_rounded),
           title: const Text('Move to trash'),
-          onTap: () { Navigator.pop(ctx); library.deleteFolder(path); },
+          onTap: () { Navigator.pop(ctx); _delete(context, path); },
         ),
       ]),
     ),
   );
+}
+
+Future<void> _delete(BuildContext context, String path) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Delete “${shortFolder(path)}”?'),
+      content: const Text('Everything in it, including subfolders, moves to Trash.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Move to trash')),
+      ],
+    ),
+  );
+  if (ok == true) await library.deleteFolder(path);
 }
 
 Future<void> _rename(BuildContext context, String path) async {
@@ -38,7 +54,43 @@ Future<void> _rename(BuildContext context, String path) async {
       ],
     ),
   );
-  if (name != null && name.isNotEmpty && name != path) await library.renameFolder(path, name);
+  if (name == null || name.isEmpty || name == path) return;
+  if (name.startsWith('$path / ')) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('A folder cannot be moved inside itself')));
+    }
+    return;
+  }
+  await library.renameFolder(path, name);
+}
+
+class FolderGrid extends StatelessWidget {
+  const FolderGrid({super.key, required this.parent, required this.onOpen, required this.padding});
+  final String parent;
+  final void Function(String folder) onOpen;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final folders = library.childFolders(parent).entries.toList();
+    return SliverPadding(
+      padding: padding,
+      sliver: SliverGrid.builder(
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 200, mainAxisSpacing: 18, crossAxisSpacing: 14, childAspectRatio: 1.15),
+        itemCount: folders.length,
+        itemBuilder: (_, i) {
+          final e = folders[i];
+          return FolderTile(
+            name: e.key,
+            count: e.value,
+            onTap: () => onOpen(e.key),
+            onLongPress: () => _actions(context, e.key),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class CollectionsScreen extends StatelessWidget {
@@ -73,22 +125,10 @@ class CollectionsScreen extends StatelessWidget {
                 ),
               )
             else
-              SliverPadding(
+              FolderGrid(
+                parent: '',
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 130),
-                sliver: SliverGrid.builder(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 200, mainAxisSpacing: 18, crossAxisSpacing: 14, childAspectRatio: 1.15),
-                  itemCount: folders.length,
-                  itemBuilder: (_, i) {
-                    final e = folders.entries.elementAt(i);
-                    return FolderTile(
-                      name: e.key,
-                      count: e.value,
-                      onTap: () { library.folder.value = e.key; onOpen(); },
-                      onLongPress: () => _actions(context, e.key),
-                    );
-                  },
-                ),
+                onOpen: (folder) { library.folder.value = folder; onOpen(); },
               ),
           ]),
         );

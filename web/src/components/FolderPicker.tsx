@@ -34,7 +34,7 @@ export function FolderPicker({
       <CommandInput
         value={q}
         onValueChange={setQ}
-        placeholder="Search or create a collection"
+        placeholder="Search, or type Parent / Child"
       />
       <CommandList className="max-h-56">
         <CommandEmpty>No collection matches.</CommandEmpty>

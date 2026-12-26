@@ -17,7 +17,7 @@ import { DashboardShell } from "@/components/block/dashboard-shell";
 import { useCapture } from "@/lib/capture";
 import { parse, useRoute, href, type Route } from "@/lib/route";
 import { useStore } from "@/lib/store";
-import { folderShort } from "@/lib/api";
+import { folderParent, folderShort } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { SelectionProvider, useDropTarget } from "@/lib/select";
@@ -81,13 +81,6 @@ function DropLink({ href: to, className, ...p }: ComponentProps<"a">) {
   );
 }
 
-function folderLabels(names: string[]) {
-  const rel = names.map((n) => n.split(" / ").slice(1).join(" / ") || n);
-  return rel.map((r, i) =>
-    rel.indexOf(r) !== rel.lastIndexOf(r) ? names[i] : r,
-  );
-}
-
 export function Shell() {
   return (
     <SelectionProvider>
@@ -137,24 +130,41 @@ function ShellInner() {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
-  const labels = folderLabels(folders.map((f) => f.name));
   const nav = (
     r: Route,
     label: string,
     icon: typeof Bookmark,
     count?: number,
   ) => ({ id: idOf(r), label, icon, count, href: href(r) });
+  const parents = new Set(folders.map((f) => folderParent(f.name)));
+  const toggle = (name: string) =>
+    setPrefs({
+      folded: prefs.folded.includes(name)
+        ? prefs.folded.filter((n) => n !== name)
+        : [...prefs.folded, name],
+    });
+  const tree = folders
+    .filter((f) => !prefs.folded.some((n) => f.name.startsWith(n + " / ")))
+    .map((f) => ({
+      ...nav({ k: "folder" as const, name: f.name }, f.short, FolderOpen, f.count),
+      depth: f.name.split(" / ").length - 1,
+      ...(parents.has(f.name) && {
+        icon: undefined,
+        color: "transparent",
+        toggle: { open: !prefs.folded.includes(f.name), onToggle: () => toggle(f.name) },
+      }),
+    }));
   const add = () => setAdding(true);
 
   let title = "All bookmarks";
-  let page: ReactNode = <Bookmarks onAdd={add} />;
+  let page: ReactNode = <Bookmarks go={go} onAdd={add} />;
   switch (route.k) {
     case "collections":
       [title, page] = ["Collections", <Collections go={go} />];
       break;
     case "folder":
       title = route.name === inbox ? "Inbox" : folderShort(route.name);
-      page = <Bookmarks key={route.name} folder={route.name} onAdd={add} />;
+      page = <Bookmarks key={route.name} folder={route.name} go={go} onAdd={add} />;
       break;
     case "notes":
       [title, page] = ["Notes", <Notes />];
@@ -203,9 +213,7 @@ function ShellInner() {
           {
             id: "folders",
             title: "Folders",
-            items: folders.map((f, i) =>
-              nav({ k: "folder", name: f.name }, labels[i], FolderOpen, f.count),
-            ),
+            items: tree,
           },
         ]}
         secondaryNavigation={[nav({ k: "settings" }, "Settings", Settings)]}
