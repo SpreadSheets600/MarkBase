@@ -35,7 +35,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { faviconOf, hostOf } from "@/lib/utils";
-import type { Bookmark } from "@/lib/api";
+import { foldersOf, type Bookmark } from "@/lib/api";
 
 type Status = { phase?: string; count?: number; lastSyncTs?: number; error?: string | null };
 type Store = {
@@ -97,7 +97,7 @@ export function PopupApp() {
     setSyncing(false);
   };
   const folders = useMemo(
-    () => [...new Set(s.libCache.map((b) => b.folder_path).filter(Boolean))].sort(),
+    () => foldersOf(s.libCache).map((f) => f.name),
     [s.libCache],
   );
   const dashboard = () => chrome.tabs.create({ url: s.endpoint });

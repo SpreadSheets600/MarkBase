@@ -3,6 +3,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 
+String folderParent(String path) {
+  final i = path.lastIndexOf(' / ');
+  return i < 0 ? '' : path.substring(0, i);
+}
+
+bool isInside(String path, String folder) => path == folder || path.startsWith('$folder / ');
+
+bool isBrowserRoot(String path) =>
+    const ['Bookmarks bar', 'Other bookmarks', 'Bookmarks menu', 'Mobile bookmarks'].contains(path);
+
 class LibraryStore extends ChangeNotifier {
   final _api = MarkBaseApi();
 
@@ -53,14 +63,19 @@ class LibraryStore extends ChangeNotifier {
     await refresh();
   }
 
+  /// Every folder and ancestor in tree order; counts include subfolders.
   Map<String, int> get folders {
     final m = <String, int>{};
     for (final b in bookmarks) {
-      if (b.folder.isEmpty) continue;
-      m[b.folder] = (m[b.folder] ?? 0) + 1;
+      for (var f = b.folder; f.isNotEmpty; f = folderParent(f)) {
+        m[f] = (m[f] ?? 0) + 1;
+      }
     }
-    return Map.fromEntries(m.entries.toList()..sort((a, b) => a.key.compareTo(b.key)));
+    String key(String path) => path.replaceAll(' / ', '\u0000');
+    return Map.fromEntries(m.entries.toList()..sort((a, b) => key(a.key).compareTo(key(b.key))));
   }
+
+  Map<String, int> childFolders(String parent) => Map.fromEntries(folders.entries.where((e) => folderParent(e.key) == parent));
 
   Future<void> refresh() async {
     if (!await _api.isConfigured()) {
@@ -141,11 +156,13 @@ class LibraryStore extends ChangeNotifier {
 
   Future<void> renameFolder(String from, String to) async {
     await _api.renameFolder(from, to);
+    if (isInside(folder.value, from)) folder.value = to + folder.value.substring(from.length);
     await refresh();
   }
 
   Future<void> deleteFolder(String path) async {
     await _api.deleteFolder(path);
+    if (isInside(folder.value, path)) folder.value = folderParent(path);
     await refresh();
   }
 

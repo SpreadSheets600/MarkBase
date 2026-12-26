@@ -32,7 +32,11 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 async function buildMenus() {
   const { libCache = [] } = await chrome.storage.local.get("libCache");
   const { inboxFolder } = await getConfig();
-  const folders = [...new Set(libCache.map((b) => b.folder_path).filter(Boolean))]
+  const paths = libCache.flatMap((b) => {
+    const parts = (b.folder_path || "").split(" / ");
+    return parts.map((_, i) => parts.slice(0, i + 1).join(" / "));
+  });
+  const folders = [...new Set(paths.filter(Boolean))]
     .filter((f) => f !== inboxFolder)
     .sort()
     .slice(0, MAX_MENU_FOLDERS);

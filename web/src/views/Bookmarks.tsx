@@ -1,6 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { Fragment, useEffect, useMemo } from "react";
 import { CheckSquare, Pencil, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { folderParent } from "@/lib/api";
+import { href, type Route } from "@/lib/route";
 import { GRID, usePrefs } from "@/lib/prefs";
 import { useSelection } from "@/lib/select";
 import { BookmarkCard, BookmarkRow } from "@/components/BookmarkCard";
@@ -8,6 +10,7 @@ import { useFolderActions } from "@/components/FolderActions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Empty, LayoutToggle, PageToolbar, SkeletonGrid } from "./Header";
+import { FolderGrid } from "./Collections";
 
 function FolderActions({ folder }: { folder: string }) {
   const actions = useFolderActions(folder);
@@ -27,14 +30,40 @@ function FolderActions({ folder }: { folder: string }) {
   );
 }
 
+function Breadcrumb({ folder }: { folder: string }) {
+  const parts = folder.split(" / ");
+  return (
+    <nav aria-label="Folder path" className="mb-2 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+      <a href={href({ k: "collections" })} className="hover:text-foreground">
+        Collections
+      </a>
+      {parts.slice(0, -1).map((part, i) => (
+        <Fragment key={i}>
+          <span aria-hidden>/</span>
+          <a
+            href={href({ k: "folder", name: parts.slice(0, i + 1).join(" / ") })}
+            className="hover:text-foreground"
+          >
+            {part}
+          </a>
+        </Fragment>
+      ))}
+    </nav>
+  );
+}
+
 export function Bookmarks({
   folder,
+  go,
   onAdd,
 }: {
   folder?: string;
+  go: (r: Route) => void;
   onAdd: () => void;
 }) {
-  const { bookmarks, error } = useStore();
+  const { bookmarks, folders, error } = useStore();
+  const hasSubfolders =
+    !!folder && folders.some((f) => folderParent(f.name) === folder);
   const prefs = usePrefs();
   const sel = useSelection();
   const list = useMemo(
@@ -66,6 +95,7 @@ export function Bookmarks({
 
   return (
     <>
+      {folder && <Breadcrumb folder={folder} />}
       <PageToolbar
         subtitle={
           bookmarks
@@ -92,9 +122,10 @@ export function Bookmarks({
           {error}
         </p>
       )}
+      {folder && <FolderGrid parent={folder} go={go} />}
       {bookmarks === null ? (
         <SkeletonGrid />
-      ) : list.length === 0 ? (
+      ) : list.length === 0 && hasSubfolders ? null : list.length === 0 ? (
         <Empty
           title="Nothing here yet"
           body="Bookmarks you save in any browser or share from your phone appear here."

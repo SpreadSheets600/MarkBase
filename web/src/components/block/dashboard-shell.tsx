@@ -363,6 +363,8 @@ export type DashboardShellNavItem = {
   color?: string;
   count?: number;
   href?: string;
+  depth?: number;
+  toggle?: { open: boolean; onToggle: () => void };
 };
 
 export type DashboardShellNavSection = {
@@ -989,12 +991,24 @@ function NavItem({ item, isActive, isQuiet, pillId, onSelect }: NavItemProps) {
   );
 
   return (
-    <li>
+    <li className="relative" style={item.depth ? { paddingLeft: item.depth * 12 } : undefined}>
       {item.href ? (
         createElement(linkComponent, { href: item.href, ...shared }, content)
       ) : (
         <button type="button" {...shared}>
           {content}
+        </button>
+      )}
+      {item.toggle && (
+        <button
+          type="button"
+          aria-label={`${item.toggle.open ? "Collapse" : "Expand"} ${item.label}`}
+          aria-expanded={item.toggle.open}
+          onClick={item.toggle.onToggle}
+          style={{ left: (item.depth ?? 0) * 12 + 6 }}
+          className="absolute top-1.5 grid size-5 cursor-pointer place-items-center rounded text-(--obsidian-dashboard-shell-icon) outline-none focus-visible:ring-2 focus-visible:ring-(--obsidian-dashboard-shell-ring)"
+        >
+          <ChevronDown aria-hidden className={cn("size-3.5 transition-transform", !item.toggle.open && "-rotate-90")} />
         </button>
       )}
     </li>

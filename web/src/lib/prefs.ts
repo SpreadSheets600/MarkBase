@@ -7,6 +7,7 @@ type Prefs = {
   density: "comfortable" | "compact";
   sidebar: boolean;
   sidebarWidth: number;
+  folded: string[];
 };
 const KEY = "markbase_prefs";
 const DEFAULTS: Prefs = {
@@ -16,6 +17,7 @@ const DEFAULTS: Prefs = {
   density: "comfortable",
   sidebar: true,
   sidebarWidth: 260,
+  folded: [],
 };
 const read = (): Prefs => {
   try {

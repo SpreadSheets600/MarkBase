@@ -141,6 +141,23 @@ def test_rename_and_delete_folder_cover_subfolders():
     assert len(trash(db)) == 2
 
 
+def test_folder_moves_keep_bookmarks_and_follow_the_inbox():
+    db = D1()
+    push(
+        db,
+        0,
+        [bm("https://a.dev", "A", "Bar / X / X"), bm("https://a.dev", "A", "Bar / X")],
+    )
+    asyncio.run(sync.set_settings(db, {"inbox": "Bar / X / X"}))
+
+    _, status = asyncio.run(sync.rename_folder(db, "Bar / X", "Bar / X / Y"))
+    assert status == 400
+
+    asyncio.run(sync.rename_folder(db, "Bar / X", "Bar"))
+    assert set(live(db)) == {("Bar", "https://a.dev/"), ("Bar / X", "https://a.dev/")}
+    assert asyncio.run(sync.get_settings(db))["inbox"] == "Bar / X"
+
+
 def test_urls_are_stored_the_way_browsers_store_them():
     db = D1()
     db.conn.execute(

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { href, parse } from "@/lib/route";
-import { folderShort } from "@/lib/api";
+import { folderParent, folderShort, isBrowserRoot } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,6 +17,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -27,10 +28,14 @@ export function useFolderActions(folder: string) {
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [name, setName] = useState(folder);
+  // the part of the open folder below this one, or null when it is elsewhere
   const viewing = () => {
     const r = parse(location.hash);
-    return r.k === "folder" && r.name === folder;
+    if (r.k !== "folder") return null;
+    if (r.name !== folder && !r.name.startsWith(folder + " / ")) return null;
+    return r.name.slice(folder.length);
   };
+  const intoItself = name.trim().startsWith(folder + " / ");
 
   const dialogs = (
     <>
@@ -38,6 +43,9 @@ export function useFolderActions(folder: string) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Rename collection</DialogTitle>
+            <DialogDescription>
+              Edit the path to move it, such as Other bookmarks / Work / Dev.
+            </DialogDescription>
           </DialogHeader>
           <form
             className="grid gap-4"
@@ -46,14 +54,19 @@ export function useFolderActions(folder: string) {
               const next = name.trim();
               setRenaming(false);
               if (!next || next === folder) return;
-              const here = viewing();
+              const below = viewing();
               await renameFolder(folder, next);
-              if (here) location.hash = href({ k: "folder", name: next });
+              if (below !== null) location.hash = href({ k: "folder", name: next + below });
             }}
           >
             <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+            {intoItself && (
+              <p role="alert" className="text-sm text-destructive">
+                A folder cannot be moved inside itself.
+              </p>
+            )}
             <DialogFooter>
-              <Button type="submit">Rename</Button>
+              <Button type="submit" disabled={intoItself}>Rename</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -72,9 +85,13 @@ export function useFolderActions(folder: string) {
             <AlertDialogAction
               variant="destructive"
               onClick={async () => {
-                const here = viewing();
+                const here = viewing() !== null;
+                const parent = folderParent(folder);
                 await deleteFolder(folder);
-                if (here) location.hash = href({ k: "collections" });
+                if (here)
+                  location.hash = href(
+                    parent ? { k: "folder", name: parent } : { k: "collections" },
+                  );
               }}
             >
               Move to trash
@@ -86,7 +103,7 @@ export function useFolderActions(folder: string) {
   );
 
   return {
-    editable: folder !== inbox,
+    editable: folder !== inbox && !isBrowserRoot(folder),
     rename: () => {
       setName(folder);
       setRenaming(true);
